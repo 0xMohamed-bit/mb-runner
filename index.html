@@ -1,50 +1,22 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MB Runner— لعبة الجري اللانهائي</title>
+  <title>MB Runner — Endless Runner Game</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0b1020;
-      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-    }
-    #game-wrap {
-      position: relative;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: linear-gradient(180deg, #0d1530 0%, #1a244d 55%, #161b2e 100%);
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    .glass {
-      background: rgba(13, 19, 38, 0.78);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    .btn-pop {
-      transition: transform 0.08s ease, filter 0.1s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .btn-pop:active {
-      transform: scale(0.91);
-    }
-    .btn-pop:hover {
-      filter: brightness(1.08);
-    }
+    html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0b1020; font-family:'Cairo', system-ui, -apple-system, sans-serif; }
+    #game-wrap { position: relative; width:100%; height:100dvh; overflow:hidden; background: linear-gradient(180deg, #0d1530 0%, #1a244d 55%, #161b2e 100%); }
+    canvas { display:block; width:100%; height:100%; }
+    .glass { background: rgba(13,19,38,0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14); }
+    .btn-pop { transition: transform 0.08s ease, filter 0.1s ease; -webkit-tap-highlight-color: transparent; }
+    .btn-pop:active { transform: scale(0.91); }
+    .btn-pop:hover { filter: brightness(1.08); }
+    @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.6); } 50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); } }
+    .combo-glow { animation: pulseGlow 0.8s infinite; }
   </style>
 </head>
 <body class="text-white">
@@ -53,64 +25,43 @@
 
     <!-- HUD Top Bar -->
     <div id="hud" class="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-4">
-      <!-- Score & Coins -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-3">
         <div class="glass rounded-2xl px-3.5 py-2 shadow-lg">
-          <div class="text-[11px] font-bold text-slate-300 leading-none">النقاط</div>
+          <div class="text-[11px] font-bold text-slate-300 leading-none">Score</div>
           <div id="scoreVal" class="text-xl sm:text-2xl font-black tracking-wide text-white tabular-nums">0</div>
         </div>
         <div class="glass rounded-2xl px-3.5 py-2 shadow-lg flex items-center gap-2">
           <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-slate-900 font-black text-xs shadow">★</span>
           <div>
-            <div class="text-[11px] font-bold text-amber-200 leading-none">العملات</div>
+            <div class="text-[11px] font-bold text-amber-200 leading-none">Coins</div>
             <div id="coinsVal" class="text-lg sm:text-xl font-black text-amber-300 tabular-nums">0</div>
           </div>
         </div>
-        <div id="diffBadge" class="glass rounded-2xl px-3 py-1.5 text-xs font-extrabold text-emerald-300 shadow-lg">
-          متوسط
-        </div>
-        <div id="multBadge" class="hidden rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 px-3 py-1.5 text-sm font-black shadow-lg">
-          2x
-        </div>
+        <div id="diffBadge" class="glass rounded-2xl px-3 py-1.5 text-xs font-extrabold text-emerald-300 shadow-lg">Medium</div>
+        <div id="multBadge" class="hidden rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 px-3 py-1.5 text-sm font-black shadow-lg">2x</div>
+        <div id="comboBadge" class="hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-sm font-black shadow-lg combo-glow">🔥 x2</div>
       </div>
 
-      <!-- Active Powerups -->
       <div id="powerupBar" class="hidden sm:flex items-center gap-2"></div>
 
-      <!-- Controls (Mute, Pause) -->
       <div class="pointer-events-auto flex items-center gap-2.5">
-        <button id="muteBtn" type="button" title="تبديل الصوت"
-          class="glass btn-pop flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-xl shadow-lg">
-          🔊
-        </button>
-        <button id="pauseBtn" type="button" title="إيقاف مؤقت"
-          class="glass btn-pop hidden h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-lg font-black shadow-lg">
-          ❚❚
-        </button>
+        <button id="muteBtn" type="button" title="Toggle sound" class="glass btn-pop flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-xl shadow-lg">🔊</button>
+        <button id="pauseBtn" type="button" title="Pause" class="glass btn-pop hidden h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-lg font-black shadow-lg">❚❚</button>
       </div>
     </div>
 
-    <!-- Mobile Active Powerups Bar -->
     <div id="powerupBarMobile" class="pointer-events-none absolute inset-x-0 top-16 z-20 flex sm:hidden justify-center gap-2 px-3"></div>
 
-    <!-- On-screen Touch / Action Controls -->
     <div id="touchControls" class="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden items-end justify-between px-4 sm:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div class="pointer-events-auto flex items-center gap-3">
-        <button id="btnBoard" type="button"
-          class="glass btn-pop flex h-16 sm:h-[72px] px-5 sm:px-6 items-center justify-center gap-2 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/25 text-cyan-100 font-black text-base sm:text-lg shadow-xl">
+        <button id="btnBoard" type="button" class="glass btn-pop flex h-16 sm:h-[72px] px-5 sm:px-6 items-center justify-center gap-2 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/25 text-cyan-100 font-black text-base sm:text-lg shadow-xl">
           <span class="text-xl sm:text-2xl">🛹</span>
           <span id="boardCount">1</span>
         </button>
       </div>
       <div class="pointer-events-auto flex items-center gap-3 sm:gap-4">
-        <button id="btnSlide" type="button"
-          class="glass btn-pop flex h-16 w-24 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-amber-500/30 border-2 border-amber-400/50 text-amber-100 font-black text-base sm:text-lg shadow-xl">
-          انزلاق ↓
-        </button>
-        <button id="btnJump" type="button"
-          class="glass btn-pop flex h-16 w-24 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-emerald-500/35 border-2 border-emerald-400/50 text-emerald-100 font-black text-base sm:text-lg shadow-xl">
-          قفز ↑
-        </button>
+        <button id="btnSlide" type="button" class="glass btn-pop flex h-16 w-24 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-amber-500/30 border-2 border-amber-400/50 text-amber-100 font-black text-base sm:text-lg shadow-xl">Slide ↓</button>
+        <button id="btnJump" type="button" class="glass btn-pop flex h-16 w-24 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-emerald-500/35 border-2 border-emerald-400/50 text-emerald-100 font-black text-base sm:text-lg shadow-xl">Jump ↑</button>
       </div>
     </div>
 
@@ -118,47 +69,57 @@
     <div id="startOverlay" class="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
       <div class="glass w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-7 text-center shadow-2xl">
         <div class="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-4 py-1 text-xs font-extrabold text-amber-300 border border-amber-400/30">
-          نسخة ثنائية الأبعاد
+          Enhanced Edition ⚡
         </div>
-        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
-          MB Runner<span class="text-amber-400">2D</span>
+        <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white mb-2">
+          MB <span class="text-amber-400">RUNNER</span>
         </h1>
-        <p class="text-sm text-slate-300 mb-5 leading-relaxed">
-          اهرب من المفتش عبر السكك الحديدية! اقفز فوق الحواجز وعلى أسطح القطارات، انزلق تحت الإشارات، واجمع العملات والقدرات الخاصة.
+        <p class="text-sm text-slate-300 mb-4 leading-relaxed">
+          Escape the Inspector along the railway! Jump over barriers, slide under signs, chain coins to build combos, and pull off tricks for insane scores!
         </p>
 
-        <div class="grid grid-cols-3 gap-2 text-xs mb-5">
+        <div class="grid grid-cols-3 gap-2 text-xs mb-3">
           <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10">
-            <div class="font-black text-emerald-300 text-sm mb-0.5">↑ / مسافة</div>
-            <div class="text-slate-300">قفز (مرتين)</div>
+            <div class="font-black text-emerald-300 text-sm mb-0.5">↑ / Space</div>
+            <div class="text-slate-300">Double Jump</div>
           </div>
           <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10">
             <div class="font-black text-amber-300 text-sm mb-0.5">↓ / S</div>
-            <div class="text-slate-300">انزلاق سريع</div>
+            <div class="text-slate-300">Quick Slide</div>
           </div>
           <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10">
             <div class="font-black text-cyan-300 text-sm mb-0.5">B / H</div>
-            <div class="text-slate-300">لوح التزلج</div>
+            <div class="text-slate-300">Hoverboard</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs mb-4">
+          <div class="rounded-2xl bg-gradient-to-br from-orange-500/15 to-red-500/15 p-2.5 border border-orange-400/30">
+            <div class="font-black text-orange-300 text-sm mb-0.5">🔥 Combo</div>
+            <div class="text-slate-300">Chain coins = multiplier</div>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-amber-500/15 to-yellow-500/15 p-2.5 border border-amber-400/30">
+            <div class="font-black text-amber-300 text-sm mb-0.5">✨ Tricks</div>
+            <div class="text-slate-300">Smart moves = bonus</div>
           </div>
         </div>
 
         <div class="mb-4">
-          <div class="text-xs font-bold text-slate-300 mb-2">مستوى الصعوبة</div>
+          <div class="text-xs font-bold text-slate-300 mb-2">Difficulty</div>
           <div id="diffSelectorStart" class="grid grid-cols-3 gap-2">
-            <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">سهل</button>
-            <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">متوسط</button>
-            <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">صعب</button>
+            <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Easy</button>
+            <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">Medium</button>
+            <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Hard</button>
           </div>
         </div>
 
         <div class="mb-5 flex items-center justify-center gap-2 text-sm text-slate-300">
-          <span>أعلى نتيجة:</span>
+          <span>Best score:</span>
           <span id="bestStartVal" class="font-black text-amber-300 tabular-nums">0</span>
         </div>
 
-        <button id="startBtn" type="button"
-          class="btn-pop w-full rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-orange-500/25">
-          ابدأ الجري الآن
+        <button id="startBtn" type="button" class="btn-pop w-full rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-orange-500/25">
+          Start Running
         </button>
       </div>
     </div>
@@ -166,17 +127,11 @@
     <!-- Pause Overlay -->
     <div id="pauseOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
       <div class="glass w-full max-w-sm max-h-[92dvh] overflow-y-auto rounded-3xl p-6 text-center shadow-2xl">
-        <h2 class="text-2xl font-black text-white mb-2">اللعبة متوقفة</h2>
-        <p class="text-sm text-slate-300 mb-5">خذ نفساً عميقاً ثم واصل الهروب!</p>
+        <h2 class="text-2xl font-black text-white mb-2">Game Paused</h2>
+        <p class="text-sm text-slate-300 mb-5">Take a deep breath and keep running!</p>
         <div class="flex flex-col gap-2.5">
-          <button id="resumeBtn" type="button"
-            class="btn-pop w-full rounded-2xl bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-lg">
-            استمرار
-          </button>
-          <button id="restartFromPauseBtn" type="button"
-            class="btn-pop w-full rounded-2xl bg-white/10 py-3 text-base font-bold text-white border border-white/15">
-            إعادة البدء
-          </button>
+          <button id="resumeBtn" type="button" class="btn-pop w-full rounded-2xl bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-lg">Resume</button>
+          <button id="restartFromPauseBtn" type="button" class="btn-pop w-full rounded-2xl bg-white/10 py-3 text-base font-bold text-white border border-white/15">Restart</button>
         </div>
       </div>
     </div>
@@ -184,40 +139,36 @@
     <!-- Game Over Overlay -->
     <div id="gameOverOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
       <div class="glass w-full max-w-sm max-h-[92dvh] overflow-y-auto rounded-3xl p-6 text-center shadow-2xl">
-        <div class="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/20 text-3xl border border-rose-400/30">
-          🚨
+        <div class="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/20 text-3xl border border-rose-400/30">🚨</div>
+        <h2 class="text-2xl font-black text-white mb-1">The Inspector caught you!</h2>
+        <p id="newRecordBadge" class="hidden text-xs font-black text-amber-300 mb-3">🏆 New Record!</p>
+        <div class="my-4 grid grid-cols-4 gap-1.5">
+          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+            <div class="text-[10px] text-slate-400">Score</div>
+            <div id="finalScore" class="text-base font-black text-white tabular-nums">0</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+            <div class="text-[10px] text-slate-400">Coins</div>
+            <div id="finalCoins" class="text-base font-black text-amber-300 tabular-nums">0</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+            <div class="text-[10px] text-slate-400">🔥 Combo</div>
+            <div id="finalCombo" class="text-base font-black text-orange-300 tabular-nums">0</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+            <div class="text-[10px] text-slate-400">Best</div>
+            <div id="finalBest" class="text-base font-black text-emerald-300 tabular-nums">0</div>
+          </div>
         </div>
-        <h2 class="text-2xl font-black text-white mb-1">أمسك بك المفتش!</h2>
-        <p id="newRecordBadge" class="hidden text-xs font-black text-amber-300 mb-3">🏆 رقم قياسي جديد!</p>
-
-        <div class="my-4 grid grid-cols-3 gap-2">
-          <div class="rounded-2xl bg-white/5 p-3 border border-white/10">
-            <div class="text-[11px] text-slate-400">النقاط</div>
-            <div id="finalScore" class="text-lg font-black text-white tabular-nums">0</div>
-          </div>
-          <div class="rounded-2xl bg-white/5 p-3 border border-white/10">
-            <div class="text-[11px] text-slate-400">العملات</div>
-            <div id="finalCoins" class="text-lg font-black text-amber-300 tabular-nums">0</div>
-          </div>
-          <div class="rounded-2xl bg-white/5 p-3 border border-white/10">
-            <div class="text-[11px] text-slate-400">الأفضل</div>
-            <div id="finalBest" class="text-lg font-black text-emerald-300 tabular-nums">0</div>
-          </div>
-        </div>
-
         <div class="mb-4">
-          <div class="text-[11px] font-bold text-slate-400 mb-1.5">تغيير الصعوبة</div>
+          <div class="text-[11px] font-bold text-slate-400 mb-1.5">Change Difficulty</div>
           <div id="diffSelectorOver" class="grid grid-cols-3 gap-2">
-            <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">سهل</button>
-            <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">متوسط</button>
-            <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">صعب</button>
+            <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Easy</button>
+            <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">Medium</button>
+            <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Hard</button>
           </div>
         </div>
-
-        <button id="restartBtn" type="button"
-          class="btn-pop w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-emerald-500/20">
-          العب مجدداً
-        </button>
+        <button id="restartBtn" type="button" class="btn-pop w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-emerald-500/20">Play Again</button>
       </div>
     </div>
   </div>
@@ -227,11 +178,11 @@
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
 
-      // DOM elements
       const scoreValEl = document.getElementById('scoreVal');
       const coinsValEl = document.getElementById('coinsVal');
       const diffBadgeEl = document.getElementById('diffBadge');
       const multBadgeEl = document.getElementById('multBadge');
+      const comboBadgeEl = document.getElementById('comboBadge');
       const diffBtns = document.querySelectorAll('.diff-btn');
       const powerupBarEl = document.getElementById('powerupBar');
       const powerupBarMobileEl = document.getElementById('powerupBarMobile');
@@ -252,172 +203,87 @@
       const boardCountEl = document.getElementById('boardCount');
       const finalScoreEl = document.getElementById('finalScore');
       const finalCoinsEl = document.getElementById('finalCoins');
+      const finalComboEl = document.getElementById('finalCombo');
       const finalBestEl = document.getElementById('finalBest');
       const newRecordBadgeEl = document.getElementById('newRecordBadge');
 
-      // Safe localStorage helpers
-      function loadBest() {
-        try { return parseInt(localStorage.getItem('subway2d_best') || '0', 10) || 0; }
-        catch (e) { return 0; }
-      }
-      function saveBest(val) {
-        try { localStorage.setItem('subway2d_best', String(val)); } catch (e) {}
-      }
+      function loadBest() { try { return parseInt(localStorage.getItem('mb_runner_best') || '0', 10) || 0; } catch(e) { return 0; } }
+      function saveBest(v) { try { localStorage.setItem('mb_runner_best', String(v)); } catch(e) {} }
 
-      // Web Audio API synthesizer (no external audio files)
       const Sound = {
-        ctx: null,
-        muted: false,
+        ctx: null, muted: false,
         init() {
-          if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
-          }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-          }
+          if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
         },
-        playTone(freq, endFreq, dur, type = 'sine', vol = 0.14) {
-          if (this.muted) return;
-          this.init();
-          if (!this.ctx) return;
+        playTone(freq, endFreq, dur, type='sine', vol=0.14) {
+          if (this.muted) return; this.init(); if (!this.ctx) return;
           const now = this.ctx.currentTime;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, now);
-          if (endFreq !== freq) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
-          }
-          gain.gain.setValueAtTime(vol, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + dur);
+          const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+          gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
         },
         coin() { this.playTone(980, 1480, 0.11, 'sine', 0.12); },
         jump() { this.playTone(260, 560, 0.16, 'triangle', 0.14); },
         slide() { this.playTone(220, 110, 0.14, 'sawtooth', 0.08); },
-        powerup() {
-          this.playTone(520, 1040, 0.22, 'triangle', 0.16);
-          setTimeout(() => this.playTone(780, 1320, 0.18, 'sine', 0.12), 80);
-        },
+        powerup() { this.playTone(520, 1040, 0.22, 'triangle', 0.16); setTimeout(()=>this.playTone(780, 1320, 0.18, 'sine', 0.12), 80); },
         shieldBreak() { this.playTone(400, 90, 0.28, 'sawtooth', 0.18); },
         stumble() { this.playTone(180, 75, 0.22, 'square', 0.15); },
-        gameOver() {
-          this.playTone(300, 110, 0.35, 'sawtooth', 0.18);
-          setTimeout(() => this.playTone(220, 70, 0.45, 'square', 0.15), 160);
-        }
+        trick() { this.playTone(620, 1180, 0.14, 'sine', 0.14); setTimeout(()=>this.playTone(880, 1440, 0.11, 'triangle', 0.11), 70); },
+        combo(level) { const f = 700 + level * 90; this.playTone(f, f + 400, 0.12, 'triangle', 0.13); },
+        slowmo() { this.playTone(600, 240, 0.4, 'sine', 0.15); },
+        shieldOn() { this.playTone(400, 900, 0.3, 'triangle', 0.16); setTimeout(()=>this.playTone(800, 1400, 0.2, 'sine', 0.1), 100); },
+        gameOver() { this.playTone(300, 110, 0.35, 'sawtooth', 0.18); setTimeout(()=>this.playTone(220, 70, 0.45, 'square', 0.15), 160); }
       };
 
-      // Game constants & tuned runner physics
       let W = 0, H = 0, DPR = 1, viewScale = 1;
       let groundY = 0;
-      const PHYSICS = {
-        jumpVy1: -780,
-        jumpVy2: -690,
-        gravityUp: 1850,
-        gravityDown: 2650,
-        apexThreshold: 115,
-        apexGravityFactor: 0.68,
-        fastFallVy: 1020,
-        maxFallVy: 1250
-      };
+      const PHYSICS = { jumpVy1: -780, jumpVy2: -690, gravityUp: 1850, gravityDown: 2650, apexThreshold: 115, apexGravityFactor: 0.68, fastFallVy: 1020, maxFallVy: 1250 };
 
       const DIFFICULTIES = {
-        easy: {
-          label: 'سهل',
-          badgeCls: 'text-emerald-300',
-          baseSpeed: 360,
-          maxSpeed: 760,
-          accel: 8,
-          boards: 3,
-          gapScale: 1.18,
-          movingTrainChance: 0.25,
-          scoreMult: 1
-        },
-        medium: {
-          label: 'متوسط',
-          badgeCls: 'text-amber-300',
-          baseSpeed: 420,
-          maxSpeed: 920,
-          accel: 11,
-          boards: 2,
-          gapScale: 1.0,
-          movingTrainChance: 0.45,
-          scoreMult: 1.25
-        },
-        hard: {
-          label: 'صعب',
-          badgeCls: 'text-rose-300',
-          baseSpeed: 500,
-          maxSpeed: 1080,
-          accel: 15,
-          boards: 1,
-          gapScale: 0.85,
-          movingTrainChance: 0.65,
-          scoreMult: 1.6
-        }
+        easy:   { label: 'Easy',   badgeCls: 'text-emerald-300', baseSpeed: 360, maxSpeed: 780,  accel: 8,  boards: 3, gapScale: 1.18, movingTrainChance: 0.25, scoreMult: 1 },
+        medium: { label: 'Medium', badgeCls: 'text-amber-300',   baseSpeed: 420, maxSpeed: 940,  accel: 11, boards: 2, gapScale: 1.0,  movingTrainChance: 0.45, scoreMult: 1.25 },
+        hard:   { label: 'Hard',   badgeCls: 'text-rose-300',    baseSpeed: 500, maxSpeed: 1120, accel: 15, boards: 1, gapScale: 0.85, movingTrainChance: 0.65, scoreMult: 1.6 }
       };
 
       const state = {
-        mode: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
-        difficulty: 'medium',
-        score: 0,
-        coins: 0,
-        best: loadBest(),
-        speed: 420,
-        baseSpeed: 420,
-        maxSpeed: 920,
-        distance: 0,
-        time: 0,
-        shake: 0,
-        inspectorDist: 140, // 0 = caught, 140 = safe distance
-        boards: 2,
-        boardActive: 0,
-        magnetTimer: 0,
-        jetpackTimer: 0,
-        multTimer: 0,
-        invulnTimer: 0,
+        mode: 'start', difficulty: 'medium',
+        score: 0, coins: 0, best: loadBest(),
+        speed: 420, baseSpeed: 420, maxSpeed: 940,
+        distance: 0, time: 0, shake: 0,
+        inspectorDist: 140,
+        boards: 2, boardActive: 0,
+        magnetTimer: 0, jetpackTimer: 0, multTimer: 0,
+        invulnTimer: 0, slowmoTimer: 0,
+        hasShield: false,
+        combo: 0, comboTimer: 0, comboBest: 0,
         nextSpawnX: 0,
-        bgOffsetFar: 0,
-        bgOffsetMid: 0,
-        railOffset: 0,
-        camY: 0
+        bgOffsetFar: 0, bgOffsetMid: 0, railOffset: 0,
+        camY: 0,
+        flash: 0, flashColor: '#ffffff'
       };
 
       bestStartValEl.textContent = state.best.toLocaleString('en-US');
 
       const player = {
-        x: 160,
-        y: 0,
-        vy: 0,
-        w: 44,
-        h: 72,
-        standH: 72,
-        slideH: 38,
-        onGround: true,
-        jumpsLeft: 2,
-        sliding: false,
-        slideTimer: 0,
-        runPhase: 0,
-        onTrain: false,
-        coyoteTimer: 0,
-        jumpBuffer: 0,
-        scaleX: 1,
-        scaleY: 1,
-        tilt: 0
+        x: 160, y: 0, vy: 0,
+        w: 44, h: 72, standH: 72, slideH: 38,
+        onGround: true, jumpsLeft: 2,
+        sliding: false, slideTimer: 0,
+        runPhase: 0, onTrain: false,
+        coyoteTimer: 0, jumpBuffer: 0,
+        scaleX: 1, scaleY: 1, tilt: 0
       };
 
-      // World entities
-      let obstacles = []; // { type: 'low'|'high'|'train', x, y, w, h, vx, color }
-      let coins = [];     // { x, y, r, collected, bobPhase }
-      let powerups = [];  // { type: 'magnet'|'jetpack'|'mult'|'board', x, y, r, collected }
-      let particles = []; // { x, y, vx, vy, life, maxLife, color, size }
-      let popups = [];    // { x, y, text, color, life, maxLife }
-      let speedLines = []; // { x, y, len, spd, alpha }
-      let buildings = []; // parallax skyline
+      let obstacles = [];
+      let coins = [];
+      let powerups = [];
+      let particles = [];
+      let popups = [];
+      let speedLines = [];
+      let buildings = [];
 
       function initBuildings() {
         buildings = [];
@@ -428,14 +294,10 @@
           const windows = [];
           const cols = Math.floor(bw / 18);
           const rows = Math.floor(bh / 24);
-          for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-              if (Math.random() > 0.42) {
-                windows.push({ cx: c * 16 + 10, cy: r * 22 + 12, lit: Math.random() > 0.3 });
-              }
-            }
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            if (Math.random() > 0.42) windows.push({ cx: c*16+10, cy: r*22+12, lit: Math.random() > 0.3 });
           }
-          buildings.push({ x: bx, w: bw, h: bh, hue: 220 + Math.random() * 25, windows });
+          buildings.push({ x: bx, w: bw, h: bh, hue: 220 + Math.random()*25, windows });
           bx += bw + 10;
         }
       }
@@ -445,23 +307,16 @@
         const screenW = Math.max(320, rect.width);
         const screenH = Math.max(320, rect.height);
         DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-        // Adaptive logical world scale so mobile portrait, landscape, tablet & desktop all play cleanly
-        viewScale = Math.max(0.68, Math.min(1.15, Math.min(screenW / 900, screenH / 540)));
+        viewScale = Math.max(0.68, Math.min(1.15, Math.min(screenW/900, screenH/540)));
         W = screenW / viewScale;
         H = screenH / viewScale;
-
         canvas.width = Math.floor(screenW * DPR);
         canvas.height = Math.floor(screenH * DPR);
         ctx.setTransform(DPR * viewScale, 0, 0, DPR * viewScale, 0, 0);
-
         const isPortraitPhone = screenW < 640 && screenH > screenW;
         groundY = Math.floor(H * (isPortraitPhone ? 0.74 : 0.78));
         player.x = Math.max(105, Math.min(210, Math.floor(W * 0.2)));
-
-        if ((player.onGround && !player.onTrain) || player.y > groundY) {
-          player.y = groundY;
-        }
+        if ((player.onGround && !player.onTrain) || player.y > groundY) player.y = groundY;
         if (buildings.length === 0) initBuildings();
         render();
       }
@@ -489,49 +344,32 @@
         const cfg = DIFFICULTIES[state.difficulty];
         state.baseSpeed = cfg.baseSpeed;
         state.maxSpeed = cfg.maxSpeed;
-        state.score = 0;
-        state.coins = 0;
+        state.score = 0; state.coins = 0;
         state.speed = state.baseSpeed;
-        state.distance = 0;
-        state.time = 0;
-        state.shake = 0;
+        state.distance = 0; state.time = 0; state.shake = 0;
         state.inspectorDist = 140;
         state.boards = cfg.boards;
         state.boardActive = 0;
-        state.magnetTimer = 0;
-        state.jetpackTimer = 0;
-        state.multTimer = 0;
-        state.invulnTimer = 0;
+        state.magnetTimer = 0; state.jetpackTimer = 0; state.multTimer = 0;
+        state.invulnTimer = 0; state.slowmoTimer = 0;
+        state.hasShield = false;
+        state.combo = 0; state.comboTimer = 0; state.comboBest = 0;
         state.nextSpawnX = W + 220;
-        state.camY = 0;
+        state.camY = 0; state.flash = 0;
 
-        player.y = groundY;
-        player.vy = 0;
-        player.h = player.standH;
-        player.onGround = true;
-        player.jumpsLeft = 2;
-        player.sliding = false;
-        player.slideTimer = 0;
-        player.onTrain = false;
-        player.coyoteTimer = 0;
-        player.jumpBuffer = 0;
-        player.scaleX = 1;
-        player.scaleY = 1;
-        player.tilt = 0;
+        player.y = groundY; player.vy = 0; player.h = player.standH;
+        player.onGround = true; player.jumpsLeft = 2;
+        player.sliding = false; player.slideTimer = 0;
+        player.onTrain = false; player.coyoteTimer = 0; player.jumpBuffer = 0;
+        player.scaleX = 1; player.scaleY = 1; player.tilt = 0;
 
-        obstacles = [];
-        coins = [];
-        powerups = [];
-        particles = [];
-        popups = [];
-        speedLines = [];
+        obstacles = []; coins = []; powerups = []; particles = []; popups = []; speedLines = [];
         initBuildings();
         updateHUD();
       }
 
       function startGame() {
-        Sound.init();
-        resetGame();
+        Sound.init(); resetGame();
         state.mode = 'playing';
         startOverlay.classList.add('hidden');
         pauseOverlay.classList.add('hidden');
@@ -541,215 +379,162 @@
         touchControls.classList.add('flex');
       }
 
-      function pauseGame() {
-        if (state.mode !== 'playing') return;
-        state.mode = 'paused';
-        pauseOverlay.classList.remove('hidden');
-      }
-
-      function resumeGame() {
-        if (state.mode !== 'paused') return;
-        state.mode = 'playing';
-        pauseOverlay.classList.add('hidden');
-        lastTime = performance.now();
-      }
+      function pauseGame() { if (state.mode !== 'playing') return; state.mode = 'paused'; pauseOverlay.classList.remove('hidden'); }
+      function resumeGame() { if (state.mode !== 'paused') return; state.mode = 'playing'; pauseOverlay.classList.add('hidden'); lastTime = performance.now(); }
 
       function triggerGameOver() {
         state.mode = 'gameover';
         Sound.gameOver();
         pauseBtn.classList.add('hidden');
-        touchControls.classList.add('hidden');
-        touchControls.classList.remove('flex');
-
+        touchControls.classList.add('hidden'); touchControls.classList.remove('flex');
         const finalSc = Math.floor(state.score);
         let isNew = false;
-        if (finalSc > state.best) {
-          state.best = finalSc;
-          saveBest(state.best);
-          isNew = true;
-        }
+        if (finalSc > state.best) { state.best = finalSc; saveBest(state.best); isNew = true; }
         finalScoreEl.textContent = finalSc.toLocaleString('en-US');
         finalCoinsEl.textContent = state.coins.toLocaleString('en-US');
+        finalComboEl.textContent = state.comboBest.toString();
         finalBestEl.textContent = state.best.toLocaleString('en-US');
         bestStartValEl.textContent = state.best.toLocaleString('en-US');
         newRecordBadgeEl.classList.toggle('hidden', !isNew);
         gameOverOverlay.classList.remove('hidden');
       }
 
-      function spawnParticles(x, y, color, count = 10, speed = 180) {
+      function spawnParticles(x, y, color, count=10, speed=180) {
         for (let i = 0; i < count; i++) {
           const ang = Math.random() * Math.PI * 2;
-          const spd = (0.3 + Math.random() * 0.8) * speed;
-          particles.push({
-            x, y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 40,
-            life: 0.45 + Math.random() * 0.25,
-            maxLife: 0.7,
-            color,
-            size: 3 + Math.random() * 4
-          });
+          const spd = (0.3 + Math.random()*0.8) * speed;
+          particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 40, life: 0.45 + Math.random()*0.25, maxLife: 0.7, color, size: 3 + Math.random()*4 });
         }
       }
 
-      function addPopup(x, y, text, color = '#fde047') {
-        popups.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+      function addPopup(x, y, text, color='#fde047', size=15) {
+        popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85, size });
+      }
+
+      function addTrick(name, basePoints) {
+        const mult = (state.multTimer > 0 ? 2 : 1) * DIFFICULTIES[state.difficulty].scoreMult;
+        const pts = Math.floor(basePoints * mult);
+        state.score += pts;
+        Sound.trick();
+        addPopup(player.x + 20, player.y - player.h - 26, name + ' +' + pts, '#fbbf24', 17);
+        spawnParticles(player.x, player.y - player.h*0.5, '#fbbf24', 8, 160);
       }
 
       function executeJump(isFirst) {
-        player.sliding = false;
-        player.h = player.standH;
+        player.sliding = false; player.h = player.standH;
         player.vy = isFirst ? PHYSICS.jumpVy1 : PHYSICS.jumpVy2;
-        player.onGround = false;
-        player.onTrain = false;
-        player.coyoteTimer = 0;
-        player.jumpBuffer = 0;
+        player.onGround = false; player.onTrain = false;
+        player.coyoteTimer = 0; player.jumpBuffer = 0;
         player.jumpsLeft = isFirst ? 1 : 0;
-        player.scaleX = 0.82;
-        player.scaleY = 1.22;
+        player.scaleX = 0.82; player.scaleY = 1.22;
         Sound.jump();
         spawnParticles(player.x, player.y, '#cbd5e1', 8, 120);
       }
 
-      // Player Actions
       function doJump() {
         if (state.mode !== 'playing') return;
         if (state.jetpackTimer > 0) return;
-        if (player.onGround || player.coyoteTimer > 0) {
-          executeJump(true);
-        } else if (player.jumpsLeft > 0) {
-          executeJump(false);
-        } else {
-          // Buffer jump slightly before landing
-          player.jumpBuffer = 0.14;
-        }
+        if (player.onGround || player.coyoteTimer > 0) executeJump(true);
+        else if (player.jumpsLeft > 0) executeJump(false);
+        else player.jumpBuffer = 0.14;
       }
 
       function doSlide() {
         if (state.mode !== 'playing') return;
         if (state.jetpackTimer > 0) return;
-        if (!player.onGround) {
-          player.vy = Math.max(player.vy, PHYSICS.fastFallVy);
-        }
+        if (!player.onGround) player.vy = Math.max(player.vy, PHYSICS.fastFallVy);
         if (!player.sliding) {
-          player.sliding = true;
-          player.slideTimer = 0.6;
-          player.h = player.slideH;
-          player.scaleX = 1.24;
-          player.scaleY = 0.78;
+          player.sliding = true; player.slideTimer = 0.6;
+          player.h = player.slideH; player.scaleX = 1.24; player.scaleY = 0.78;
           Sound.slide();
-          if (player.onGround) {
-            spawnParticles(player.x - 10, player.y, '#cbd5e1', 7, 100);
-          }
-        } else {
-          player.slideTimer = 0.6;
-        }
+          if (player.onGround) spawnParticles(player.x - 10, player.y, '#cbd5e1', 7, 100);
+        } else player.slideTimer = 0.6;
       }
 
       function activateBoard() {
         if (state.mode !== 'playing') return;
         if (state.boards > 0 && state.boardActive <= 0) {
-          state.boards--;
-          state.boardActive = 10;
+          state.boards--; state.boardActive = 10;
           Sound.powerup();
           spawnParticles(player.x, player.y - 10, '#22d3ee', 16, 200);
           updateHUD();
         }
       }
 
-      // Spawner (physically matched to current speed & jump arc)
+      // Spawner with new obstacle types and combos
       function spawnPattern() {
         const cfg = DIFFICULTIES[state.difficulty];
         const x = Math.max(W + 120, state.nextSpawnX);
-        // Horizontal distance of one clean jump at current speed
         const jumpSpan = Math.max(250, state.speed * 0.62);
         const safeGap = (210 + state.speed * 0.34 + Math.random() * 130) * cfg.gapScale;
         const roll = Math.random();
+        const late = state.distance > 1500 ? 0.10 : 0;
+        const veryLate = state.distance > 3500 ? 0.10 : 0;
 
-        if (roll < 0.28) {
-          // Low barrier + true parabolic coin arc matching jump trajectory
+        if (roll < 0.20 - late*0.5) {
           obstacles.push({ type: 'low', x, y: groundY - 48, w: 46, h: 48, vx: 0 });
           const arcStep = Math.max(36, jumpSpan * 0.14);
           for (let i = -2; i <= 2; i++) {
-            const norm = i / 2; // -1..1
-            const arcY = groundY - 142 + norm * norm * 52;
-            coins.push({
-              x: x + 23 + i * arcStep,
-              y: arcY,
-              r: 12,
-              collected: false,
-              bobPhase: i * 0.6
-            });
+            const norm = i / 2;
+            coins.push({ x: x + 23 + i * arcStep, y: groundY - 142 + norm*norm*52, r: 12, collected: false, bobPhase: i*0.6 });
           }
           state.nextSpawnX = x + Math.max(safeGap, jumpSpan * 1.05);
-        } else if (roll < 0.52) {
-          // Overhead gantry sign (bottom at groundY - 46: hits standing 72px, clears sliding 38px)
+        } else if (roll < 0.38 - late) {
           obstacles.push({ type: 'high', x, y: groundY - 148, w: 70, h: 102, vx: 0 });
-          for (let i = 0; i < 4; i++) {
-            coins.push({
-              x: x - 18 + i * 36,
-              y: groundY - 22,
-              r: 12,
-              collected: false,
-              bobPhase: i * 0.5
-            });
-          }
+          for (let i = 0; i < 4; i++) coins.push({ x: x - 18 + i*36, y: groundY - 22, r: 12, collected: false, bobPhase: i*0.5 });
           state.nextSpawnX = x + Math.max(safeGap, 320 * cfg.gapScale);
-        } else if (roll < 0.82) {
-          // Subway train (96px tall, comfortably reachable with single jump ~162px)
+        } else if (roll < 0.56 - late*0.5) {
           const trainW = 290 + Math.floor(Math.random() * 170);
           const trainH = 96;
           const moving = Math.random() < cfg.movingTrainChance;
           const trainVx = moving ? -Math.min(160, state.speed * 0.24) : 0;
-          obstacles.push({
-            type: 'train',
-            x,
-            y: groundY - trainH,
-            w: trainW,
-            h: trainH,
-            vx: trainVx,
-            color: moving ? '#ef4444' : '#3b82f6'
-          });
+          obstacles.push({ type: 'train', x, y: groundY - trainH, w: trainW, h: trainH, vx: trainVx, color: moving ? '#ef4444' : '#3b82f6' });
           coins.push({ x: x - 58, y: groundY - 82, r: 12, collected: false, bobPhase: 0 });
           const roofCount = Math.floor(trainW / 48);
-          for (let i = 0; i < roofCount; i++) {
-            coins.push({
-              x: x + 32 + i * 44,
-              y: groundY - trainH - 32,
-              r: 12,
-              collected: false,
-              bobPhase: i * 0.4
-            });
-          }
-          // Extra landing runway after train before next obstacle
+          for (let i = 0; i < roofCount; i++) coins.push({ x: x + 32 + i*44, y: groundY - trainH - 32, r: 12, collected: false, bobPhase: i*0.4 });
           state.nextSpawnX = x + trainW + Math.max(safeGap, jumpSpan * 0.95);
-        } else {
-          // Speed-scaled double low hurdles (spaced so player lands cleanly between them)
+        } else if (roll < 0.68) {
           const hurdleSpacing = Math.max(270, jumpSpan * 1.12) * cfg.gapScale;
           obstacles.push({ type: 'low', x, y: groundY - 46, w: 44, h: 46, vx: 0 });
           obstacles.push({ type: 'low', x: x + hurdleSpacing, y: groundY - 46, w: 44, h: 46, vx: 0 });
-          for (let i = 0; i < 3; i++) {
-            coins.push({
-              x: x + hurdleSpacing * 0.35 + i * 36,
-              y: groundY - 30,
-              r: 12,
-              collected: false,
-              bobPhase: i
-            });
-          }
+          for (let i = 0; i < 3; i++) coins.push({ x: x + hurdleSpacing*0.35 + i*36, y: groundY - 30, r: 12, collected: false, bobPhase: i });
           state.nextSpawnX = x + hurdleSpacing + Math.max(safeGap, jumpSpan * 1.05);
+        } else if (roll < 0.78 + late) {
+          // Tall wall requiring double jump
+          const wallH = 100;
+          obstacles.push({ type: 'tall', x, y: groundY - wallH, w: 42, h: wallH, vx: 0 });
+          for (let i = 0; i < 4; i++) {
+            coins.push({ x: x - 20 + i*32, y: groundY - wallH - 60 - Math.sin(i*1.2)*16, r: 12, collected: false, bobPhase: i*0.5 });
+          }
+          state.nextSpawnX = x + Math.max(safeGap, jumpSpan * 1.15);
+        } else if (roll < 0.88 + late + veryLate*0.5) {
+          // Piston (moving up/down)
+          obstacles.push({
+            type: 'piston',
+            x, baseY: groundY - 80, y: groundY - 80,
+            w: 40, h: 62, vx: 0,
+            phase: Math.random() * Math.PI * 2,
+            amplitude: 52,
+            speed: 2.4 + Math.random() * 0.8
+          });
+          for (let i = 0; i < 3; i++) coins.push({ x: x + 40 + i*38, y: groundY - 130, r: 12, collected: false, bobPhase: i });
+          state.nextSpawnX = x + Math.max(safeGap, jumpSpan * 1.1);
+        } else {
+          // Low + high combo (chained challenge)
+          obstacles.push({ type: 'low', x, y: groundY - 48, w: 44, h: 46, vx: 0 });
+          obstacles.push({ type: 'high', x: x + Math.max(380, jumpSpan*1.25), y: groundY - 148, w: 66, h: 102, vx: 0 });
+          for (let i = 0; i < 2; i++) coins.push({ x: x + 200 + i*36, y: groundY - 30, r: 12, collected: false, bobPhase: i });
+          state.nextSpawnX = x + Math.max(safeGap, jumpSpan*1.3) + 380;
         }
 
-        if (Math.random() < 0.24) {
-          const types = ['magnet', 'jetpack', 'mult', 'board'];
+        if (Math.random() < 0.26) {
+          const types = ['magnet', 'jetpack', 'mult', 'board', 'slowmo', 'shield'];
           const pType = types[Math.floor(Math.random() * types.length)];
-          const isTrainPattern = roll >= 0.52 && roll < 0.82;
+          const isTrainPattern = roll >= 0.38 - late && roll < 0.56 - late*0.5;
           powerups.push({
-            type: pType,
-            x: x + 150,
+            type: pType, x: x + 150,
             y: groundY - (isTrainPattern ? 138 : (Math.random() < 0.5 ? 44 : 138)),
-            r: 17,
-            collected: false
+            r: 17, collected: false
           });
         }
       }
@@ -758,24 +543,29 @@
         scoreValEl.textContent = Math.floor(state.score).toLocaleString('en-US');
         coinsValEl.textContent = state.coins.toLocaleString('en-US');
         boardCountEl.textContent = state.boards;
-        const boardDisabled = state.boards <= 0 || state.boardActive > 0;
-        btnBoard.classList.toggle('opacity-40', boardDisabled);
+        btnBoard.classList.toggle('opacity-40', state.boards <= 0 || state.boardActive > 0);
         multBadgeEl.classList.toggle('hidden', state.multTimer <= 0);
 
+        if (state.combo >= 3) {
+          comboBadgeEl.classList.remove('hidden');
+          comboBadgeEl.textContent = '🔥 x' + state.combo;
+        } else {
+          comboBadgeEl.classList.add('hidden');
+        }
+
         const active = [];
-        if (state.jetpackTimer > 0) active.push({ label: 'نفاث', t: state.jetpackTimer, max: 7, cls: 'bg-orange-500/30 border-orange-400/50 text-orange-200', icon: '🚀' });
-        if (state.magnetTimer > 0) active.push({ label: 'مغناطيس', t: state.magnetTimer, max: 10, cls: 'bg-rose-500/30 border-rose-400/50 text-rose-200', icon: '🧲' });
-        if (state.boardActive > 0) active.push({ label: 'لوح', t: state.boardActive, max: 10, cls: 'bg-cyan-500/30 border-cyan-400/50 text-cyan-200', icon: '🛹' });
+        if (state.jetpackTimer > 0) active.push({ label: 'Jetpack', t: state.jetpackTimer, max: 7, cls: 'bg-orange-500/30 border-orange-400/50 text-orange-200', icon: '🚀' });
+        if (state.magnetTimer > 0) active.push({ label: 'Magnet', t: state.magnetTimer, max: 10, cls: 'bg-rose-500/30 border-rose-400/50 text-rose-200', icon: '🧲' });
+        if (state.boardActive > 0) active.push({ label: 'Board', t: state.boardActive, max: 10, cls: 'bg-cyan-500/30 border-cyan-400/50 text-cyan-200', icon: '🛹' });
         if (state.multTimer > 0) active.push({ label: '2x', t: state.multTimer, max: 12, cls: 'bg-fuchsia-500/30 border-fuchsia-400/50 text-fuchsia-200', icon: '⚡' });
+        if (state.slowmoTimer > 0) active.push({ label: 'Slow-mo', t: state.slowmoTimer, max: 6, cls: 'bg-indigo-500/30 border-indigo-400/50 text-indigo-200', icon: '⏱️' });
+        if (state.hasShield) active.push({ label: 'Shield', t: 1, max: 1, cls: 'bg-sky-500/30 border-sky-400/50 text-sky-200', icon: '🛡️' });
 
         const html = active.map(p => {
           const pct = Math.max(0, Math.min(100, Math.round((p.t / p.max) * 100)));
           return `<div class="glass rounded-xl px-2.5 py-1 border ${p.cls} flex items-center gap-1.5 text-xs font-bold">
-            <span>${p.icon}</span>
-            <span>${p.label}</span>
-            <span class="w-10 h-1.5 rounded-full bg-black/40 overflow-hidden inline-block">
-              <span class="block h-full bg-current" style="width:${pct}%"></span>
-            </span>
+            <span>${p.icon}</span><span>${p.label}</span>
+            <span class="w-10 h-1.5 rounded-full bg-black/40 overflow-hidden inline-block"><span class="block h-full bg-current" style="width:${pct}%"></span></span>
           </div>`;
         }).join('');
         powerupBarEl.innerHTML = html;
@@ -785,6 +575,18 @@
       function handleObstacleHit(obs) {
         if (state.invulnTimer > 0) return;
 
+        if (state.hasShield) {
+          state.hasShield = false;
+          state.invulnTimer = 1.3;
+          state.shake = 12;
+          state.flash = 0.4; state.flashColor = '#38bdf8';
+          Sound.shieldBreak();
+          spawnParticles(player.x + 15, player.y - 30, '#38bdf8', 26, 300);
+          obs.x = -999;
+          state.combo = 0; state.comboTimer = 0;
+          return;
+        }
+
         if (state.boardActive > 0) {
           state.boardActive = 0;
           state.invulnTimer = 1.2;
@@ -792,6 +594,7 @@
           Sound.shieldBreak();
           spawnParticles(player.x + 15, player.y - 30, '#22d3ee', 24, 280);
           obs.x = -999;
+          state.combo = 0; state.comboTimer = 0;
           return;
         }
 
@@ -803,6 +606,7 @@
           Sound.stumble();
           spawnParticles(player.x, player.y - 25, '#f87171', 16, 220);
           obs.x = -999;
+          state.combo = 0; state.comboTimer = 0;
         } else {
           state.inspectorDist = 0;
           state.shake = 16;
@@ -821,31 +625,35 @@
         state.distance += state.speed * dt;
         state.score += (state.speed * dt * 0.08) * mult;
 
-        // Smooth squash & stretch recovery + speed lean
+        const timeScale = state.slowmoTimer > 0 ? 0.55 : 1;
+        const effDt = dt * timeScale;
+
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) state.combo = 0;
+        }
+
         const lerpRate = Math.min(1, dt * 14);
         player.scaleX += (1 - player.scaleX) * lerpRate;
         player.scaleY += (1 - player.scaleY) * lerpRate;
         const targetTilt = player.sliding ? 0 : Math.min(0.14, (state.speed - 380) / 3600);
         player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 10);
 
-        if (state.inspectorDist < 140) {
-          state.inspectorDist = Math.min(140, state.inspectorDist + dt * 7.5);
-        }
-
+        if (state.inspectorDist < 140) state.inspectorDist = Math.min(140, state.inspectorDist + dt * 7.5);
         if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - dt);
         if (state.jetpackTimer > 0) state.jetpackTimer = Math.max(0, state.jetpackTimer - dt);
         if (state.multTimer > 0) state.multTimer = Math.max(0, state.multTimer - dt);
         if (state.boardActive > 0) state.boardActive = Math.max(0, state.boardActive - dt);
         if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+        if (state.slowmoTimer > 0) state.slowmoTimer = Math.max(0, state.slowmoTimer - dt);
         if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 35);
+        if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2);
 
         state.bgOffsetFar = (state.bgOffsetFar + state.speed * 0.14 * dt) % W;
         state.bgOffsetMid = (state.bgOffsetMid + state.speed * 0.35 * dt) % 240;
         state.railOffset = (state.railOffset + state.speed * dt) % 48;
 
-        for (const b of buildings) {
-          b.x -= state.speed * 0.12 * dt;
-        }
+        for (const b of buildings) b.x -= state.speed * 0.12 * dt;
         if (buildings.length && buildings[0].x + buildings[0].w < -20) {
           const first = buildings.shift();
           const last = buildings[buildings.length - 1];
@@ -856,50 +664,41 @@
         const wasOnGround = player.onGround;
         if (player.jumpBuffer > 0) player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
 
+        if ((state.speed > 700 || state.jetpackTimer > 0 || state.boardActive > 0) && Math.random() < dt * 20) {
+          particles.push({
+            x: player.x - 22, y: player.y - player.h * 0.5 + (Math.random()-0.5)*30,
+            vx: -80, vy: (Math.random()-0.5)*30,
+            life: 0.3, maxLife: 0.3,
+            color: state.jetpackTimer > 0 ? 'rgba(251,146,60,0.5)' : 'rgba(56,189,248,0.4)',
+            size: 5 + Math.random()*3
+          });
+        }
+
         if (state.jetpackTimer > 0) {
-          for (const obs of obstacles) {
-            obs.x -= (state.speed - obs.vx) * dt;
-          }
+          for (const obs of obstacles) obs.x -= (state.speed - obs.vx) * dt;
           const targetY = Math.max(130, groundY - 210);
           player.y += (targetY - player.y) * Math.min(1, dt * 7);
-          player.vy = 0;
-          player.onGround = false;
-          player.sliding = false;
-          player.h = player.standH;
-          if (Math.random() < 0.75) {
-            spawnParticles(player.x - 16, player.y - 18, '#fb923c', 1, 90);
-          }
-          if (Math.random() < dt * 7) {
-            coins.push({
-              x: W + 60,
-              y: targetY - 25 + Math.sin(state.time * 4) * 28,
-              r: 12,
-              collected: false,
-              bobPhase: state.time
-            });
-          }
+          player.vy = 0; player.onGround = false; player.sliding = false; player.h = player.standH;
+          if (Math.random() < 0.75) spawnParticles(player.x - 16, player.y - 18, '#fb923c', 1, 90);
+          if (Math.random() < dt * 7) coins.push({ x: W + 60, y: targetY - 25 + Math.sin(state.time*4)*28, r: 12, collected: false, bobPhase: state.time });
         } else {
           if (player.sliding) {
             player.slideTimer -= dt;
-            if (player.onGround && Math.random() < 0.45) {
-              spawnParticles(player.x - 14, player.y - 2, '#94a3b8', 1, 55);
-            }
-            if (player.slideTimer <= 0) {
-              player.sliding = false;
-              player.h = player.standH;
-            }
+            if (player.onGround && Math.random() < 0.45) spawnParticles(player.x - 14, player.y - 2, '#94a3b8', 1, 55);
+            if (player.slideTimer <= 0) { player.sliding = false; player.h = player.standH; }
           }
 
-          // Advance obstacles first so train roof landing matches current frame position
           for (const obs of obstacles) {
-            obs.x -= (state.speed - obs.vx) * dt;
+            obs.x -= (state.speed - obs.vx) * effDt;
+            if (obs.type === 'piston') {
+              obs.phase += effDt * obs.speed;
+              obs.y = obs.baseY + Math.sin(obs.phase) * obs.amplitude;
+            }
           }
 
           const prevY = player.y;
           let grav = player.vy < 0 ? PHYSICS.gravityUp : PHYSICS.gravityDown;
-          if (Math.abs(player.vy) < PHYSICS.apexThreshold) {
-            grav *= PHYSICS.apexGravityFactor;
-          }
+          if (Math.abs(player.vy) < PHYSICS.apexThreshold) grav *= PHYSICS.apexGravityFactor;
           player.vy = Math.min(PHYSICS.maxFallVy, player.vy + grav * dt);
           player.y += player.vy * dt;
 
@@ -910,12 +709,9 @@
               const pRight = player.x + player.w * 0.4;
               if (pRight > obs.x + 6 && pLeft < obs.x + obs.w - 6) {
                 if (prevY <= obs.y + 14 && player.y >= obs.y && player.vy >= 0) {
-                  player.y = obs.y;
-                  player.vy = 0;
-                  player.onGround = true;
-                  player.onTrain = true;
-                  player.jumpsLeft = 2;
-                  landedOnTrain = true;
+                  player.y = obs.y; player.vy = 0;
+                  player.onGround = true; player.onTrain = true;
+                  player.jumpsLeft = 2; landedOnTrain = true;
                   break;
                 }
               }
@@ -925,55 +721,41 @@
           if (!landedOnTrain) {
             player.onTrain = false;
             if (player.y >= groundY) {
-              player.y = groundY;
-              player.vy = 0;
-              player.onGround = true;
-              player.jumpsLeft = 2;
-            } else {
-              player.onGround = false;
-            }
+              player.y = groundY; player.vy = 0;
+              player.onGround = true; player.jumpsLeft = 2;
+            } else player.onGround = false;
           }
 
           if (player.onGround) {
             player.coyoteTimer = 0.11;
             if (!wasOnGround) {
-              player.scaleX = 1.24;
-              player.scaleY = 0.76;
+              player.scaleX = 1.24; player.scaleY = 0.76;
               spawnParticles(player.x, player.y, '#94a3b8', 6, 95);
             }
-            if (player.jumpBuffer > 0) {
-              executeJump(true);
-            }
+            if (player.jumpBuffer > 0) executeJump(true);
           } else {
             player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
           }
         }
 
-        // Smooth vertical camera follow
         const targetCamY = Math.min(55, Math.max(0, (groundY - player.y) * 0.18));
         state.camY += (targetCamY - state.camY) * Math.min(1, dt * 6);
-
         player.runPhase += dt * (state.speed / 36);
 
-        // Speed lines at higher speeds or jetpack/board
         if ((state.speed > 540 || state.jetpackTimer > 0 || state.boardActive > 0) && Math.random() < dt * 18) {
           speedLines.push({
-            x: W + 40,
-            y: 40 + Math.random() * (groundY - 40),
-            len: 45 + Math.random() * 75,
-            spd: state.speed * (1.35 + Math.random() * 0.4),
-            alpha: 0.14 + Math.random() * 0.16
+            x: W + 40, y: 40 + Math.random() * (groundY - 40),
+            len: 45 + Math.random()*75,
+            spd: state.speed * (1.35 + Math.random()*0.4),
+            alpha: 0.14 + Math.random()*0.16
           });
         }
-        for (const sl of speedLines) sl.x -= sl.spd * dt;
+        for (const sl of speedLines) sl.x -= sl.spd * effDt;
         speedLines = speedLines.filter(sl => sl.x + sl.len > -20);
 
-        state.nextSpawnX -= state.speed * dt;
-        if (state.nextSpawnX <= W + 100) {
-          spawnPattern();
-        }
+        state.nextSpawnX -= state.speed * effDt;
+        if (state.nextSpawnX <= W + 100) spawnPattern();
 
-        // Fair, slightly forgiving player hitbox
         const px = player.x - player.w * 0.30;
         const py = player.y - player.h + 6;
         const pw = player.w * 0.60;
@@ -981,74 +763,94 @@
 
         for (const obs of obstacles) {
           if (obs.x + obs.w < -150) continue;
-
-          if (
-            px < obs.x + obs.w - 6 &&
-            px + pw > obs.x + 6 &&
-            py < obs.y + obs.h - 4 &&
-            py + ph > obs.y + 6
-          ) {
+          if (px < obs.x + obs.w - 6 && px + pw > obs.x + 6 && py < obs.y + obs.h - 4 && py + ph > obs.y + 6) {
             if (!(obs.type === 'train' && player.y <= obs.y + 6)) {
               handleObstacleHit(obs);
               if (state.mode !== 'playing') return;
             }
           }
         }
+
+        // Trick detection: obstacle passed behind player
+        for (const obs of obstacles) {
+          if (obs.passed) continue;
+          if (obs.x + obs.w < player.x - player.w * 0.5) {
+            obs.passed = true;
+            let trick = null;
+            if (obs.type === 'low' || obs.type === 'tall') {
+              if (!player.onGround && player.y - player.h < obs.y - 6) trick = 'TRICK!';
+            } else if (obs.type === 'high') {
+              if (player.sliding) trick = 'SLIDE!';
+            } else if (obs.type === 'train') {
+              if (player.onTrain) trick = 'RIDE!';
+            } else if (obs.type === 'piston') {
+              if (!player.onGround && player.y - player.h < obs.y - 6) trick = 'DODGE!';
+            }
+            if (trick) addTrick(trick, 30);
+          }
+        }
+
         obstacles = obstacles.filter(o => o.x + o.w > -180);
 
         const pcx = player.x;
         const pcy = player.y - player.h * 0.5;
         for (const c of coins) {
           if (c.collected) continue;
-          c.x -= state.speed * dt;
+          c.x -= state.speed * effDt;
           if (state.magnetTimer > 0) {
-            const dx = pcx - c.x;
-            const dy = pcy - c.y;
+            const dx = pcx - c.x, dy = pcy - c.y;
             const dist = Math.hypot(dx, dy);
             if (dist < 260 && dist > 1) {
-              c.x += (dx / dist) * 620 * dt;
-              c.y += (dy / dist) * 620 * dt;
+              c.x += (dx/dist) * 620 * effDt;
+              c.y += (dy/dist) * 620 * effDt;
             }
           }
           if (Math.hypot(pcx - c.x, pcy - c.y) < c.r + 28) {
             c.collected = true;
             state.coins += 1;
-            const pts = 15 * mult;
+            state.combo = Math.min(20, state.combo + 1);
+            state.comboTimer = 1.6;
+            if (state.combo > state.comboBest) state.comboBest = state.combo;
+
+            const comboBonus = 1 + Math.min(state.combo, 10) * 0.1;
+            const pts = Math.floor(15 * mult * comboBonus);
             state.score += pts;
             Sound.coin();
+            if (state.combo >= 3) {
+              Sound.combo(state.combo);
+              addPopup(c.x, c.y - 22, '🔥 COMBO x' + state.combo + ' +' + pts, '#fb923c', 16);
+            } else {
+              addPopup(c.x, c.y - 12, '+' + pts, '#fde047');
+            }
             spawnParticles(c.x, c.y, '#fbbf24', 6, 130);
-            addPopup(c.x, c.y - 12, '+' + pts, '#fde047');
           }
         }
         coins = coins.filter(c => !c.collected && c.x > -60);
 
         for (const p of powerups) {
           if (p.collected) continue;
-          p.x -= state.speed * dt;
+          p.x -= state.speed * effDt;
           if (Math.hypot(pcx - p.x, pcy - p.y) < p.r + 30) {
             p.collected = true;
             Sound.powerup();
-            if (p.type === 'magnet') { state.magnetTimer = 10; addPopup(p.x, p.y - 18, 'مغناطيس!', '#fb7185'); }
-            else if (p.type === 'jetpack') { state.jetpackTimer = 7; addPopup(p.x, p.y - 18, 'نفاث!', '#fb923c'); }
-            else if (p.type === 'mult') { state.multTimer = 12; addPopup(p.x, p.y - 18, '2x نقاط!', '#e879f9'); }
-            else if (p.type === 'board') { state.boards = Math.min(9, state.boards + 1); addPopup(p.x, p.y - 18, '+1 لوح', '#22d3ee'); }
+            if (p.type === 'magnet') { state.magnetTimer = 10; addPopup(p.x, p.y - 18, '🧲 MAGNET!', '#fb7185', 16); }
+            else if (p.type === 'jetpack') { state.jetpackTimer = 7; addPopup(p.x, p.y - 18, '🚀 JETPACK!', '#fb923c', 16); }
+            else if (p.type === 'mult') { state.multTimer = 12; addPopup(p.x, p.y - 18, '⚡ 2x SCORE!', '#e879f9', 16); }
+            else if (p.type === 'board') { state.boards = Math.min(9, state.boards + 1); addPopup(p.x, p.y - 18, '🛹 +1 BOARD', '#22d3ee', 16); }
+            else if (p.type === 'slowmo') { state.slowmoTimer = 6; Sound.slowmo(); addPopup(p.x, p.y - 18, '⏱️ SLOW-MO!', '#a5b4fc', 16); }
+            else if (p.type === 'shield') { state.hasShield = true; Sound.shieldOn(); addPopup(p.x, p.y - 18, '🛡️ SHIELD!', '#38bdf8', 16); }
             spawnParticles(p.x, p.y, '#38bdf8', 14, 190);
           }
         }
         powerups = powerups.filter(p => !p.collected && p.x > -60);
 
         for (const pt of particles) {
-          pt.x += pt.vx * dt;
-          pt.y += pt.vy * dt;
-          pt.vy += 450 * dt;
-          pt.life -= dt;
+          pt.x += pt.vx * effDt; pt.y += pt.vy * effDt;
+          pt.vy += 450 * effDt; pt.life -= dt;
         }
         particles = particles.filter(pt => pt.life > 0);
 
-        for (const pp of popups) {
-          pp.y -= 48 * dt;
-          pp.life -= dt;
-        }
+        for (const pp of popups) { pp.y -= 48 * dt; pp.life -= dt; }
         popups = popups.filter(pp => pp.life > 0);
 
         updateHUD();
@@ -1056,11 +858,8 @@
 
       function drawRoundedRect(x, y, w, h, r) {
         ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') {
-          ctx.roundRect(x, y, w, h, r);
-        } else {
-          ctx.rect(x, y, w, h);
-        }
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+        else ctx.rect(x, y, w, h);
         ctx.fill();
       }
 
@@ -1072,14 +871,15 @@
         ctx.fillStyle = grad;
         ctx.fillRect(-30, -80, W + 60, groundY + 80);
 
+        if (state.slowmoTimer > 0) {
+          ctx.fillStyle = 'rgba(99, 102, 241, 0.10)';
+          ctx.fillRect(-30, -80, W + 60, H + 80);
+        }
+
         ctx.fillStyle = 'rgba(253, 230, 138, 0.9)';
-        ctx.beginPath();
-        ctx.arc(W * 0.82, H * 0.18, 28, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(W * 0.82, H * 0.18, 28, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = 'rgba(253, 230, 138, 0.14)';
-        ctx.beginPath();
-        ctx.arc(W * 0.82, H * 0.18, 46, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(W * 0.82, H * 0.18, 46, 0, Math.PI*2); ctx.fill();
 
         for (const b of buildings) {
           const by = groundY - b.h - 32;
@@ -1091,47 +891,33 @@
           }
         }
 
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(0, groundY - 220, W, 8);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, groundY - 220, W, 8);
         for (let px = -state.bgOffsetMid; px < W + 240; px += 240) {
-          ctx.fillStyle = '#182235';
-          ctx.fillRect(px, groundY - 220, 18, 220);
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(px - 4, groundY - 216, 26, 6);
+          ctx.fillStyle = '#182235'; ctx.fillRect(px, groundY - 220, 18, 220);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(px - 4, groundY - 216, 26, 6);
         }
 
-        ctx.fillStyle = '#111827';
-        ctx.fillRect(-30, groundY, W + 60, H - groundY + 80);
-
-        ctx.fillStyle = '#1f2937';
-        ctx.fillRect(0, groundY, W, 18);
-
+        ctx.fillStyle = '#111827'; ctx.fillRect(-30, groundY, W + 60, H - groundY + 80);
+        ctx.fillStyle = '#1f2937'; ctx.fillRect(0, groundY, W, 18);
         ctx.fillStyle = '#451a03';
-        for (let tx = -state.railOffset; tx < W + 48; tx += 48) {
-          ctx.fillRect(tx, groundY + 4, 24, 10);
-        }
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(0, groundY, W, 5);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(0, groundY, W, 2);
+        for (let tx = -state.railOffset; tx < W + 48; tx += 48) ctx.fillRect(tx, groundY + 4, 24, 10);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, groundY, W, 5);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, groundY, W, 2);
       }
 
       function drawObstacles() {
         for (const obs of obstacles) {
           if (obs.type === 'train' && obs.vx < 0 && obs.x > W && obs.x < W + 420) {
             const pulse = 0.55 + Math.sin(state.time * 16) * 0.45;
-            ctx.save();
-            ctx.globalAlpha = pulse;
+            ctx.save(); ctx.globalAlpha = pulse;
             ctx.fillStyle = '#ef4444';
             drawRoundedRect(W - 46, obs.y + obs.h * 0.5 - 18, 36, 36, 10);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 18px Cairo';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px Cairo';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('⚠️', W - 28, obs.y + obs.h * 0.5 + 1);
             ctx.restore();
           }
+
           if (obs.type === 'low') {
             ctx.fillStyle = '#f97316';
             drawRoundedRect(obs.x, obs.y, obs.w, obs.h, 6);
@@ -1141,16 +927,46 @@
             ctx.fillStyle = '#334155';
             ctx.fillRect(obs.x + 6, obs.y + obs.h - 6, 8, 6);
             ctx.fillRect(obs.x + obs.w - 14, obs.y + obs.h - 6, 8, 6);
+          } else if (obs.type === 'tall') {
+            ctx.fillStyle = '#a855f7';
+            drawRoundedRect(obs.x, obs.y, obs.w, obs.h, 8);
+            ctx.fillStyle = '#f3e8ff';
+            ctx.fillRect(obs.x + 6, obs.y + 10, obs.w - 12, 8);
+            ctx.fillRect(obs.x + 6, obs.y + 32, obs.w - 12, 8);
+            ctx.fillRect(obs.x + 6, obs.y + 54, obs.w - 12, 8);
+            ctx.fillStyle = '#e879f9';
+            for (let sx = obs.x + 6; sx < obs.x + obs.w - 6; sx += 10) {
+              ctx.beginPath();
+              ctx.moveTo(sx, obs.y);
+              ctx.lineTo(sx + 5, obs.y - 10);
+              ctx.lineTo(sx + 10, obs.y);
+              ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 16px Cairo';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('↑↑', obs.x + obs.w / 2, obs.y + obs.h / 2);
+          } else if (obs.type === 'piston') {
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(obs.x + obs.w/2 - 3, 0, 6, Math.max(0, obs.y));
+            ctx.fillStyle = '#7c3aed';
+            drawRoundedRect(obs.x, obs.y, obs.w, obs.h, 6);
+            ctx.fillStyle = '#c4b5fd';
+            ctx.fillRect(obs.x + 5, obs.y + 6, obs.w - 10, 6);
+            ctx.fillRect(obs.x + 5, obs.y + obs.h - 12, obs.w - 10, 6);
+            ctx.fillStyle = '#fde047';
+            for (let sy = obs.y + 18; sy < obs.y + obs.h - 18; sy += 12) {
+              ctx.fillRect(obs.x + 8, sy, obs.w - 16, 4);
+            }
           } else if (obs.type === 'high') {
             ctx.fillStyle = '#334155';
-            ctx.fillRect(obs.x + obs.w / 2 - 4, 0, 8, obs.y);
+            ctx.fillRect(obs.x + obs.w/2 - 4, 0, 8, obs.y);
             ctx.fillStyle = '#e11d48';
             drawRoundedRect(obs.x, obs.y, obs.w, obs.h, 8);
             ctx.fillStyle = '#fff1f2';
             ctx.fillRect(obs.x + 8, obs.y + 14, obs.w - 16, 12);
             ctx.fillRect(obs.x + 8, obs.y + obs.h - 24, obs.w - 16, 10);
-            ctx.fillStyle = '#fde047';
-            ctx.font = 'bold 18px Cairo';
+            ctx.fillStyle = '#fde047'; ctx.font = 'bold 18px Cairo';
             ctx.textAlign = 'center';
             ctx.fillText('↓', obs.x + obs.w / 2, obs.y + obs.h / 2 + 6);
           } else if (obs.type === 'train') {
@@ -1159,27 +975,20 @@
             ctx.fillStyle = '#e2e8f0';
             ctx.fillRect(obs.x + 6, obs.y, obs.w - 12, 8);
             ctx.fillStyle = '#bae6fd';
-            for (let wx = obs.x + 22; wx < obs.x + obs.w - 36; wx += 44) {
-              drawRoundedRect(wx, obs.y + 20, 28, 28, 5);
-            }
+            for (let wx = obs.x + 22; wx < obs.x + obs.w - 36; wx += 44) drawRoundedRect(wx, obs.y + 20, 28, 28, 5);
             if (obs.vx < 0) {
               ctx.fillStyle = '#fef08a';
-              ctx.beginPath();
-              ctx.arc(obs.x + 6, obs.y + obs.h - 24, 7, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.beginPath(); ctx.arc(obs.x + 6, obs.y + obs.h - 24, 7, 0, Math.PI*2); ctx.fill();
               ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
               ctx.beginPath();
               ctx.moveTo(obs.x, obs.y + obs.h - 24);
               ctx.lineTo(obs.x - 110, obs.y + obs.h - 54);
               ctx.lineTo(obs.x - 110, obs.y + obs.h + 6);
-              ctx.closePath();
-              ctx.fill();
+              ctx.closePath(); ctx.fill();
             }
             ctx.fillStyle = '#0f172a';
             for (let whx = obs.x + 28; whx < obs.x + obs.w - 20; whx += 64) {
-              ctx.beginPath();
-              ctx.arc(whx, obs.y + obs.h, 9, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.beginPath(); ctx.arc(whx, obs.y + obs.h, 9, 0, Math.PI*2); ctx.fill();
             }
           }
         }
@@ -1190,44 +999,45 @@
           const bob = Math.sin(state.time * 6 + c.bobPhase) * 4;
           const cy = c.y + bob;
           ctx.fillStyle = '#f59e0b';
-          ctx.beginPath();
-          ctx.arc(c.x, cy, c.r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(c.x, cy, c.r, 0, Math.PI*2); ctx.fill();
           ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          ctx.arc(c.x - 1.5, cy - 1.5, c.r * 0.72, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#b45309';
-          ctx.font = 'bold 12px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          ctx.beginPath(); ctx.arc(c.x - 1.5, cy - 1.5, c.r * 0.72, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#b45309'; ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('$', c.x, cy + 0.5);
         }
       }
 
       function drawPowerups() {
-        const icons = { magnet: '🧲', jetpack: '🚀', mult: '2x', board: '🛹' };
-        const colors = { magnet: '#f43f5e', jetpack: '#f97316', mult: '#c026d3', board: '#06b6d4' };
+        const icons = { magnet: '🧲', jetpack: '🚀', mult: '2x', board: '🛹', slowmo: '⏱️', shield: '🛡️' };
+        const colors = { magnet: '#f43f5e', jetpack: '#f97316', mult: '#c026d3', board: '#06b6d4', slowmo: '#6366f1', shield: '#0ea5e9' };
         for (const p of powerups) {
           const bob = Math.sin(state.time * 5 + p.x * 0.02) * 5;
           const py = p.y + bob;
           ctx.fillStyle = colors[p.type];
-          ctx.beginPath();
-          ctx.arc(p.x, py, p.r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px Cairo';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          ctx.beginPath(); ctx.arc(p.x, py, p.r, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px Cairo';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(icons[p.type], p.x, py + 1);
         }
       }
 
       function drawPlayer() {
         if (state.invulnTimer > 0 && Math.floor(state.time * 16) % 2 === 0) return;
+
+        if (state.hasShield) {
+          const pulse = 0.7 + Math.sin(state.time * 8) * 0.3;
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${pulse})`;
+          ctx.lineWidth = 3;
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(player.x, player.y - player.h * 0.5, player.h * 0.85, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         ctx.save();
         ctx.translate(player.x, player.y);
@@ -1245,21 +1055,18 @@
           ctx.fillStyle = '#38bdf8';
           drawRoundedRect(-22, -28, 38, 22, 8);
           ctx.fillStyle = '#fde68a';
-          ctx.beginPath();
-          ctx.arc(16, -24, 11, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(16, -24, 11, 0, Math.PI*2); ctx.fill();
           ctx.fillStyle = '#ef4444';
           ctx.fillRect(10, -35, 16, 6);
         } else {
           const swing = player.onGround ? Math.sin(player.runPhase) * 12 : 8;
+          const armSwing = player.onGround ? Math.sin(player.runPhase) * 10 : 6;
+
           ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 8;
-          ctx.lineCap = 'round';
+          ctx.lineWidth = 8; ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(-4, -24);
-          ctx.lineTo(-4 + swing, -4);
-          ctx.moveTo(6, -24);
-          ctx.lineTo(6 - swing, -4);
+          ctx.moveTo(-4, -24); ctx.lineTo(-4 + swing, -4);
+          ctx.moveTo(6, -24); ctx.lineTo(6 - swing, -4);
           ctx.stroke();
 
           ctx.fillStyle = '#f43f5e';
@@ -1274,22 +1081,22 @@
           ctx.fillStyle = '#0ea5e9';
           drawRoundedRect(-14, -54, 28, 32, 8);
 
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 7;
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 6; ctx.lineCap = 'round';
           ctx.beginPath();
-          ctx.moveTo(2, -46);
-          ctx.lineTo(2 - swing * 0.8, -28);
+          ctx.moveTo(-4, -48); ctx.lineTo(-4 - armSwing, -32);
+          ctx.moveTo(6, -48); ctx.lineTo(6 + armSwing, -32);
           ctx.stroke();
 
           ctx.fillStyle = '#fde68a';
-          ctx.beginPath();
-          ctx.arc(2, -64, 12, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(-4 - armSwing, -32, 4, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(6 + armSwing, -32, 4, 0, Math.PI*2); ctx.fill();
+
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(2, -64, 12, 0, Math.PI*2); ctx.fill();
 
           ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(2, -67, 12, Math.PI, 0);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(2, -67, 12, Math.PI, 0); ctx.fill();
           ctx.fillRect(2, -69, 17, 5);
         }
         ctx.restore();
@@ -1300,24 +1107,17 @@
         const ix = player.x - state.inspectorDist - 24;
         const iy = groundY;
         const swing = Math.sin(player.runPhase * 1.1) * 10;
-
         ctx.save();
         ctx.translate(ix, iy);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 8;
-        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8; ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-4, -24);
-        ctx.lineTo(-4 + swing, -4);
-        ctx.moveTo(6, -24);
-        ctx.lineTo(6 - swing, -4);
+        ctx.moveTo(-4, -24); ctx.lineTo(-4 + swing, -4);
+        ctx.moveTo(6, -24); ctx.lineTo(6 - swing, -4);
         ctx.stroke();
         ctx.fillStyle = '#1d4ed8';
         drawRoundedRect(-15, -56, 30, 34, 6);
         ctx.fillStyle = '#fed7aa';
-        ctx.beginPath();
-        ctx.arc(0, -66, 12, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -66, 12, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#1e3a8a';
         ctx.fillRect(-13, -78, 26, 9);
         ctx.fillStyle = '#facc15';
@@ -1329,9 +1129,7 @@
         for (const pt of particles) {
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
           ctx.fillStyle = pt.color;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI*2); ctx.fill();
         }
         ctx.globalAlpha = 1;
       }
@@ -1341,15 +1139,13 @@
           ctx.strokeStyle = `rgba(226, 232, 240, ${sl.alpha})`;
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(sl.x, sl.y);
-          ctx.lineTo(sl.x + sl.len, sl.y);
-          ctx.stroke();
+          ctx.moveTo(sl.x, sl.y); ctx.lineTo(sl.x + sl.len, sl.y); ctx.stroke();
         }
         for (const pp of popups) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, pp.life / pp.maxLife);
           ctx.fillStyle = pp.color;
-          ctx.font = '900 15px Cairo';
+          ctx.font = '900 ' + (pp.size || 15) + 'px Cairo';
           ctx.textAlign = 'center';
           ctx.fillText(pp.text, pp.x, pp.y);
           ctx.restore();
@@ -1373,6 +1169,13 @@
         drawParticles();
         drawSpeedLinesAndPopups();
         ctx.restore();
+
+        if (state.flash > 0) {
+          ctx.fillStyle = state.flashColor;
+          ctx.globalAlpha = state.flash * 0.3;
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = 1;
+        }
       }
 
       let lastTime = 0;
@@ -1380,9 +1183,7 @@
       function loop(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
         lastTime = now;
-        if (state.mode === 'playing') {
-          update(dt);
-        }
+        if (state.mode === 'playing') update(dt);
         render();
         rafId = requestAnimationFrame(loop);
       }
@@ -1394,8 +1195,7 @@
           if (state.mode === 'start' || state.mode === 'gameover') startGame();
           else doJump();
         } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-          e.preventDefault();
-          doSlide();
+          e.preventDefault(); doSlide();
         } else if (e.code === 'KeyB' || e.code === 'KeyH') {
           activateBoard();
         } else if (e.code === 'KeyP' || e.code === 'Escape') {
@@ -1412,22 +1212,13 @@
       canvas.addEventListener('touchstart', (e) => {
         if (e.touches.length > 0) touchStartY = e.touches[0].clientY;
       }, { passive: true });
-
       canvas.addEventListener('touchmove', (e) => {
         if (touchStartY === null || state.mode !== 'playing') return;
         const dy = e.touches[0].clientY - touchStartY;
-        if (dy < -28) {
-          doJump();
-          touchStartY = null;
-        } else if (dy > 28) {
-          doSlide();
-          touchStartY = null;
-        }
+        if (dy < -28) { doJump(); touchStartY = null; }
+        else if (dy > 28) { doSlide(); touchStartY = null; }
       }, { passive: true });
-
-      canvas.addEventListener('touchend', () => {
-        touchStartY = null;
-      });
+      canvas.addEventListener('touchend', () => { touchStartY = null; });
 
       startBtn.addEventListener('click', startGame);
       restartBtn.addEventListener('click', startGame);
@@ -1447,9 +1238,7 @@
       btnSlide.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); doSlide(); });
       btnBoard.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); activateBoard(); });
 
-      diffBtns.forEach(btn => {
-        btn.addEventListener('click', () => setDifficulty(btn.dataset.diff));
-      });
+      diffBtns.forEach(btn => btn.addEventListener('click', () => setDifficulty(btn.dataset.diff)));
 
       window.addEventListener('resize', resize);
       window.addEventListener('load', () => {
