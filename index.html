@@ -7,23 +7,57 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap');
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; }
-    html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0b1020; font-family:'Cairo', system-ui, -apple-system, sans-serif; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-    #game-wrap { position: relative; width:100%; height:100vh; height:100dvh; overflow:hidden; background: linear-gradient(180deg, #0d1530 0%, #1a244d 55%, #161b2e 100%); }
-    canvas { display:block; width:100%; height:100%; }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin:0; padding:0; width:100%; height:100%;
+      overflow:hidden;
+      background:#0b1020;
+      font-family:'Cairo', system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+    }
+    #game-wrap {
+      position: relative;
+      width:100%;
+      height:100vh;
+      height:100dvh;
+      overflow:hidden;
+      background: linear-gradient(180deg, #0d1530 0%, #1a244d 55%, #161b2e 100%);
+      /* منع سحب الصفحة أثناء اللعب فقط (لا يؤثر على الطبقات القابلة للتمرير) */
+      touch-action: none;
+    }
+    canvas { display:block; width:100%; height:100%; touch-action: none; }
+
+    /* ====== حاوية قابلة للتمرير (إصلاح مشكلة السكرول) ====== */
+    .scroll-area {
+      touch-action: pan-y !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.25) transparent;
+    }
+    .scroll-area::-webkit-scrollbar { width: 6px; }
+    .scroll-area::-webkit-scrollbar-track { background: transparent; }
+    .scroll-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+
     .glass { background: rgba(13,19,38,0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14); }
     .btn-pop { transition: transform 0.08s ease, filter 0.1s ease; -webkit-tap-highlight-color: transparent; }
     .btn-pop:active { transform: scale(0.91); }
     .btn-pop:hover { filter: brightness(1.08); }
     @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.6); } 50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); } }
     .combo-glow { animation: pulseGlow 0.8s infinite; }
-    /* Narrow portrait phones (e.g. iPhone SE) */
+
     @media (max-width: 380px) {
       #btnBoard, #btnSlide, #btnJump { height: 3.1rem; }
       #btnSlide, #btnJump { width: 4.4rem; font-size: 0.82rem; }
       #btnBoard { padding-left: 0.9rem; padding-right: 0.9rem; }
     }
-    /* Landscape phones (short screens) */
     @media (max-height: 500px) and (orientation: landscape) {
       #btnBoard, #btnSlide, #btnJump { height: 3.25rem; }
       #btnSlide, #btnJump { width: 5rem; font-size: 0.88rem; }
@@ -36,7 +70,7 @@
   <div id="game-wrap">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- HUD Top Bar (responsive) -->
+    <!-- HUD Top Bar -->
     <div id="hud" class="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-1.5 p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
       <div class="flex items-start justify-between gap-1.5 sm:gap-2">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
@@ -81,110 +115,119 @@
       </div>
     </div>
 
-    <!-- Start Overlay -->
-    <div id="startOverlay" class="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm">
-      <div class="glass w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl p-5 sm:p-7 text-center shadow-2xl">
-        <div class="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-4 py-1 text-xs font-extrabold text-amber-300 border border-amber-400/30">
-          Enhanced Edition ⚡
-        </div>
-        <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white mb-2">
-          MB <span class="text-amber-400">RUNNER</span>
-        </h1>
-        <p class="text-sm text-slate-300 mb-4 leading-relaxed">
-          Escape the Inspector along the railway! Jump over barriers, slide under signs, chain coins to build combos, and pull off tricks for insane scores!
-        </p>
-
-        <div class="grid grid-cols-3 gap-2 text-xs mb-3">
-          <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10">
-            <div class="font-black text-emerald-300 text-sm mb-0.5">↑ / Space</div>
-            <div class="text-slate-300">Double Jump</div>
+    <!-- ================= Start Overlay (قابل للتمرير) ================= -->
+    <div id="startOverlay" class="scroll-area absolute inset-0 z-30 overflow-y-auto overflow-x-hidden bg-slate-950/65 backdrop-blur-sm">
+      <div class="flex min-h-full w-full items-center justify-center p-3 sm:p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-4 sm:p-7 text-center shadow-2xl my-auto">
+          <div class="mx-auto mb-2.5 sm:mb-3 inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-4 py-1 text-xs font-extrabold text-amber-300 border border-amber-400/30">
+            Enhanced Edition ⚡
           </div>
-          <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10">
-            <div class="font-black text-amber-300 text-sm mb-0.5">↓ / S</div>
-            <div class="text-slate-300">Quick Slide</div>
-          </div>
-          <div class="rounded-2xl bg-white/5 p-2.5 border border-white/10">
-            <div class="font-black text-cyan-300 text-sm mb-0.5">B / H</div>
-            <div class="text-slate-300">Hoverboard</div>
-          </div>
-        </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-1.5 sm:mb-2">
+            MB <span class="text-amber-400">RUNNER</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3 sm:mb-4 leading-relaxed">
+            Escape the Inspector along the railway! Jump over barriers, slide under signs, chain coins to build combos, and pull off tricks for insane scores!
+          </p>
 
-        <div class="grid grid-cols-2 gap-2 text-xs mb-4">
-          <div class="rounded-2xl bg-gradient-to-br from-orange-500/15 to-red-500/15 p-2.5 border border-orange-400/30">
-            <div class="font-black text-orange-300 text-sm mb-0.5">🔥 Combo</div>
-            <div class="text-slate-300">Chain coins = multiplier</div>
+          <div class="grid grid-cols-3 gap-2 text-xs mb-2.5 sm:mb-3">
+            <div class="rounded-2xl bg-white/5 p-2 sm:p-2.5 border border-white/10">
+              <div class="font-black text-emerald-300 text-sm mb-0.5">↑ / Space</div>
+              <div class="text-slate-300">Double Jump</div>
+            </div>
+            <div class="rounded-2xl bg-white/5 p-2 sm:p-2.5 border border-white/10">
+              <div class="font-black text-amber-300 text-sm mb-0.5">↓ / S</div>
+              <div class="text-slate-300">Quick Slide</div>
+            </div>
+            <div class="rounded-2xl bg-white/5 p-2 sm:p-2.5 border border-white/10">
+              <div class="font-black text-cyan-300 text-sm mb-0.5">B / H</div>
+              <div class="text-slate-300">Hoverboard</div>
+            </div>
           </div>
-          <div class="rounded-2xl bg-gradient-to-br from-amber-500/15 to-yellow-500/15 p-2.5 border border-amber-400/30">
-            <div class="font-black text-amber-300 text-sm mb-0.5">✨ Tricks</div>
-            <div class="text-slate-300">Smart moves = bonus</div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs mb-3 sm:mb-4">
+            <div class="rounded-2xl bg-gradient-to-br from-orange-500/15 to-red-500/15 p-2 sm:p-2.5 border border-orange-400/30">
+              <div class="font-black text-orange-300 text-sm mb-0.5">🔥 Combo</div>
+              <div class="text-slate-300">Chain coins = multiplier</div>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-amber-500/15 to-yellow-500/15 p-2 sm:p-2.5 border border-amber-400/30">
+              <div class="font-black text-amber-300 text-sm mb-0.5">✨ Tricks</div>
+              <div class="text-slate-300">Smart moves = bonus</div>
+            </div>
           </div>
-        </div>
 
-        <div class="mb-4">
-          <div class="text-xs font-bold text-slate-300 mb-2">Difficulty</div>
-          <div id="diffSelectorStart" class="grid grid-cols-3 gap-2">
-            <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Easy</button>
-            <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">Medium</button>
-            <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Hard</button>
+          <div class="mb-3 sm:mb-4">
+            <div class="text-xs font-bold text-slate-300 mb-2">Difficulty</div>
+            <div id="diffSelectorStart" class="grid grid-cols-3 gap-2">
+              <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Easy</button>
+              <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">Medium</button>
+              <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-2 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Hard</button>
+            </div>
           </div>
-        </div>
 
-        <div class="mb-5 flex items-center justify-center gap-2 text-sm text-slate-300">
-          <span>Best score:</span>
-          <span id="bestStartVal" class="font-black text-amber-300 tabular-nums">0</span>
-        </div>
+          <div class="mb-4 flex items-center justify-center gap-2 text-sm text-slate-300">
+            <span>Best score:</span>
+            <span id="bestStartVal" class="font-black text-amber-300 tabular-nums">0</span>
+          </div>
 
-        <button id="startBtn" type="button" class="btn-pop w-full rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-orange-500/25">
-          Start Running
-        </button>
-      </div>
-    </div>
+          <button id="startBtn" type="button" class="btn-pop w-full rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-orange-500/25">
+            Start Running
+          </button>
 
-    <!-- Pause Overlay -->
-    <div id="pauseOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-      <div class="glass w-full max-w-sm max-h-[92dvh] overflow-y-auto rounded-3xl p-6 text-center shadow-2xl">
-        <h2 class="text-2xl font-black text-white mb-2">Game Paused</h2>
-        <p class="text-sm text-slate-300 mb-5">Take a deep breath and keep running!</p>
-        <div class="flex flex-col gap-2.5">
-          <button id="resumeBtn" type="button" class="btn-pop w-full rounded-2xl bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-lg">Resume</button>
-          <button id="restartFromPauseBtn" type="button" class="btn-pop w-full rounded-2xl bg-white/10 py-3 text-base font-bold text-white border border-white/15">Restart</button>
+          <!-- مساحة أمان سفلية صغيرة حتى لا يلتصق الزر بحافة الشاشة -->
+          <div class="h-1"></div>
         </div>
       </div>
     </div>
 
-    <!-- Game Over Overlay -->
-    <div id="gameOverOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-      <div class="glass w-full max-w-sm max-h-[92dvh] overflow-y-auto rounded-3xl p-6 text-center shadow-2xl">
-        <div class="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/20 text-3xl border border-rose-400/30">🚨</div>
-        <h2 class="text-2xl font-black text-white mb-1">The Inspector caught you!</h2>
-        <p id="newRecordBadge" class="hidden text-xs font-black text-amber-300 mb-3">🏆 New Record!</p>
-        <div class="my-4 grid grid-cols-4 gap-1.5">
-          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
-            <div class="text-[10px] text-slate-400">Score</div>
-            <div id="finalScore" class="text-base font-black text-white tabular-nums">0</div>
-          </div>
-          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
-            <div class="text-[10px] text-slate-400">Coins</div>
-            <div id="finalCoins" class="text-base font-black text-amber-300 tabular-nums">0</div>
-          </div>
-          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
-            <div class="text-[10px] text-slate-400">🔥 Combo</div>
-            <div id="finalCombo" class="text-base font-black text-orange-300 tabular-nums">0</div>
-          </div>
-          <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
-            <div class="text-[10px] text-slate-400">Best</div>
-            <div id="finalBest" class="text-base font-black text-emerald-300 tabular-nums">0</div>
+    <!-- ================= Pause Overlay (قابل للتمرير) ================= -->
+    <div id="pauseOverlay" class="scroll-area hidden absolute inset-0 z-30 overflow-y-auto overflow-x-hidden bg-slate-950/70 backdrop-blur-sm">
+      <div class="flex min-h-full w-full items-center justify-center p-3 sm:p-4">
+        <div class="glass w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl my-auto">
+          <h2 class="text-2xl font-black text-white mb-2">Game Paused</h2>
+          <p class="text-sm text-slate-300 mb-5">Take a deep breath and keep running!</p>
+          <div class="flex flex-col gap-2.5">
+            <button id="resumeBtn" type="button" class="btn-pop w-full rounded-2xl bg-emerald-400 py-3 text-base font-black text-slate-950 shadow-lg">Resume</button>
+            <button id="restartFromPauseBtn" type="button" class="btn-pop w-full rounded-2xl bg-white/10 py-3 text-base font-bold text-white border border-white/15">Restart</button>
           </div>
         </div>
-        <div class="mb-4">
-          <div class="text-[11px] font-bold text-slate-400 mb-1.5">Change Difficulty</div>
-          <div id="diffSelectorOver" class="grid grid-cols-3 gap-2">
-            <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Easy</button>
-            <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">Medium</button>
-            <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Hard</button>
+      </div>
+    </div>
+
+    <!-- ================= Game Over Overlay (قابل للتمرير) ================= -->
+    <div id="gameOverOverlay" class="scroll-area hidden absolute inset-0 z-30 overflow-y-auto overflow-x-hidden bg-slate-950/75 backdrop-blur-sm">
+      <div class="flex min-h-full w-full items-center justify-center p-3 sm:p-4">
+        <div class="glass w-full max-w-sm rounded-3xl p-5 sm:p-6 text-center shadow-2xl my-auto">
+          <div class="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/20 text-3xl border border-rose-400/30">🚨</div>
+          <h2 class="text-xl sm:text-2xl font-black text-white mb-1">The Inspector caught you!</h2>
+          <p id="newRecordBadge" class="hidden text-xs font-black text-amber-300 mb-3">🏆 New Record!</p>
+          <div class="my-4 grid grid-cols-4 gap-1.5">
+            <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+              <div class="text-[10px] text-slate-400">Score</div>
+              <div id="finalScore" class="text-base font-black text-white tabular-nums">0</div>
+            </div>
+            <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+              <div class="text-[10px] text-slate-400">Coins</div>
+              <div id="finalCoins" class="text-base font-black text-amber-300 tabular-nums">0</div>
+            </div>
+            <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+              <div class="text-[10px] text-slate-400">🔥 Combo</div>
+              <div id="finalCombo" class="text-base font-black text-orange-300 tabular-nums">0</div>
+            </div>
+            <div class="rounded-2xl bg-white/5 p-2 border border-white/10">
+              <div class="text-[10px] text-slate-400">Best</div>
+              <div id="finalBest" class="text-base font-black text-emerald-300 tabular-nums">0</div>
+            </div>
           </div>
+          <div class="mb-4">
+            <div class="text-[11px] font-bold text-slate-400 mb-1.5">Change Difficulty</div>
+            <div id="diffSelectorOver" class="grid grid-cols-3 gap-2">
+              <button type="button" data-diff="easy" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Easy</button>
+              <button type="button" data-diff="medium" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-amber-400 bg-amber-400/20 text-amber-300">Medium</button>
+              <button type="button" data-diff="hard" class="diff-btn btn-pop rounded-xl py-1.5 text-xs font-extrabold border border-white/15 bg-white/5 text-slate-300">Hard</button>
+            </div>
+          </div>
+          <button id="restartBtn" type="button" class="btn-pop w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-emerald-500/20">Play Again</button>
         </div>
-        <button id="restartBtn" type="button" class="btn-pop w-full rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-3.5 text-lg font-black text-slate-950 shadow-xl shadow-emerald-500/20">Play Again</button>
       </div>
     </div>
   </div>
@@ -225,7 +268,6 @@
 
       function loadBest() { try { return parseInt(localStorage.getItem('mb_runner_best') || '0', 10) || 0; } catch(e) { return 0; } }
       function saveBest(v) { try { localStorage.setItem('mb_runner_best', String(v)); } catch(e) {} }
-
       function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e) {} }
 
       const Sound = {
