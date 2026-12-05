@@ -2,14 +2,14 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MB Runner — Endless Runner Game</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap');
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0b1020; font-family:'Cairo', system-ui, -apple-system, sans-serif; }
-    #game-wrap { position: relative; width:100%; height:100dvh; overflow:hidden; background: linear-gradient(180deg, #0d1530 0%, #1a244d 55%, #161b2e 100%); }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; }
+    html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0b1020; font-family:'Cairo', system-ui, -apple-system, sans-serif; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+    #game-wrap { position: relative; width:100%; height:100vh; height:100dvh; overflow:hidden; background: linear-gradient(180deg, #0d1530 0%, #1a244d 55%, #161b2e 100%); }
     canvas { display:block; width:100%; height:100%; }
     .glass { background: rgba(13,19,38,0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.14); }
     .btn-pop { transition: transform 0.08s ease, filter 0.1s ease; -webkit-tap-highlight-color: transparent; }
@@ -17,51 +17,67 @@
     .btn-pop:hover { filter: brightness(1.08); }
     @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.6); } 50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); } }
     .combo-glow { animation: pulseGlow 0.8s infinite; }
+    /* Narrow portrait phones (e.g. iPhone SE) */
+    @media (max-width: 380px) {
+      #btnBoard, #btnSlide, #btnJump { height: 3.1rem; }
+      #btnSlide, #btnJump { width: 4.4rem; font-size: 0.82rem; }
+      #btnBoard { padding-left: 0.9rem; padding-right: 0.9rem; }
+    }
+    /* Landscape phones (short screens) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      #btnBoard, #btnSlide, #btnJump { height: 3.25rem; }
+      #btnSlide, #btnJump { width: 5rem; font-size: 0.88rem; }
+      #touchControls { padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); }
+      #hud { padding-top: max(0.35rem, env(safe-area-inset-top)); }
+    }
   </style>
 </head>
 <body class="text-white">
   <div id="game-wrap">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- HUD Top Bar -->
-    <div id="hud" class="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-4">
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div class="glass rounded-2xl px-3.5 py-2 shadow-lg">
-          <div class="text-[11px] font-bold text-slate-300 leading-none">Score</div>
-          <div id="scoreVal" class="text-xl sm:text-2xl font-black tracking-wide text-white tabular-nums">0</div>
-        </div>
-        <div class="glass rounded-2xl px-3.5 py-2 shadow-lg flex items-center gap-2">
-          <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-slate-900 font-black text-xs shadow">★</span>
-          <div>
-            <div class="text-[11px] font-bold text-amber-200 leading-none">Coins</div>
-            <div id="coinsVal" class="text-lg sm:text-xl font-black text-amber-300 tabular-nums">0</div>
+    <!-- HUD Top Bar (responsive) -->
+    <div id="hud" class="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-1.5 p-2 sm:p-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div class="flex items-start justify-between gap-1.5 sm:gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0">
+          <div class="glass rounded-xl sm:rounded-2xl px-2.5 sm:px-3.5 py-1 sm:py-2 shadow-lg">
+            <div class="text-[9px] sm:text-[11px] font-bold text-slate-300 leading-none">Score</div>
+            <div id="scoreVal" class="text-base sm:text-2xl font-black tracking-wide text-white tabular-nums leading-tight">0</div>
           </div>
+          <div class="glass rounded-xl sm:rounded-2xl px-2 sm:px-3.5 py-1 sm:py-2 shadow-lg flex items-center gap-1.5 sm:gap-2">
+            <span class="inline-flex h-4 w-4 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-amber-400 text-slate-900 font-black text-[8px] sm:text-xs shadow">★</span>
+            <div>
+              <div class="text-[9px] sm:text-[11px] font-bold text-amber-200 leading-none">Coins</div>
+              <div id="coinsVal" class="text-xs sm:text-xl font-black text-amber-300 tabular-nums leading-tight">0</div>
+            </div>
+          </div>
+          <div id="diffBadge" class="hidden sm:block glass rounded-2xl px-3 py-1.5 text-xs font-extrabold text-emerald-300 shadow-lg">Medium</div>
+          <div id="multBadge" class="hidden rounded-xl bg-gradient-to-r from-fuchsia-500 to-purple-600 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-black shadow-lg">2x</div>
+          <div id="comboBadge" class="hidden rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-black shadow-lg combo-glow">🔥 x2</div>
         </div>
-        <div id="diffBadge" class="glass rounded-2xl px-3 py-1.5 text-xs font-extrabold text-emerald-300 shadow-lg">Medium</div>
-        <div id="multBadge" class="hidden rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 px-3 py-1.5 text-sm font-black shadow-lg">2x</div>
-        <div id="comboBadge" class="hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-sm font-black shadow-lg combo-glow">🔥 x2</div>
+
+        <div id="powerupBar" class="hidden sm:flex flex-wrap items-center justify-center gap-2 max-w-[40%]"></div>
+
+        <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button id="muteBtn" type="button" title="Toggle sound" class="glass btn-pop flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl text-base sm:text-xl shadow-lg">🔊</button>
+          <button id="pauseBtn" type="button" title="Pause" class="glass btn-pop hidden h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl sm:rounded-2xl text-xs sm:text-lg font-black shadow-lg">❚❚</button>
+        </div>
       </div>
 
-      <div id="powerupBar" class="hidden sm:flex items-center gap-2"></div>
-
-      <div class="pointer-events-auto flex items-center gap-2.5">
-        <button id="muteBtn" type="button" title="Toggle sound" class="glass btn-pop flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-xl shadow-lg">🔊</button>
-        <button id="pauseBtn" type="button" title="Pause" class="glass btn-pop hidden h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-lg font-black shadow-lg">❚❚</button>
-      </div>
+      <div id="powerupBarMobile" class="flex sm:hidden flex-wrap justify-center gap-1 px-1"></div>
     </div>
 
-    <div id="powerupBarMobile" class="pointer-events-none absolute inset-x-0 top-16 z-20 flex sm:hidden justify-center gap-2 px-3"></div>
-
-    <div id="touchControls" class="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden items-end justify-between px-4 sm:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div class="pointer-events-auto flex items-center gap-3">
-        <button id="btnBoard" type="button" class="glass btn-pop flex h-16 sm:h-[72px] px-5 sm:px-6 items-center justify-center gap-2 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/25 text-cyan-100 font-black text-base sm:text-lg shadow-xl">
-          <span class="text-xl sm:text-2xl">🛹</span>
+    <!-- Touch Controls -->
+    <div id="touchControls" class="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden items-end justify-between px-3 sm:px-7 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div class="pointer-events-auto flex items-center gap-2 sm:gap-3">
+        <button id="btnBoard" type="button" class="glass btn-pop flex h-14 sm:h-16 px-4 sm:px-6 items-center justify-center gap-1.5 sm:gap-2 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/25 text-cyan-100 font-black text-sm sm:text-lg shadow-xl">
+          <span class="text-lg sm:text-2xl">🛹</span>
           <span id="boardCount">1</span>
         </button>
       </div>
-      <div class="pointer-events-auto flex items-center gap-3 sm:gap-4">
-        <button id="btnSlide" type="button" class="glass btn-pop flex h-16 w-24 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-amber-500/30 border-2 border-amber-400/50 text-amber-100 font-black text-base sm:text-lg shadow-xl">Slide ↓</button>
-        <button id="btnJump" type="button" class="glass btn-pop flex h-16 w-24 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-emerald-500/35 border-2 border-emerald-400/50 text-emerald-100 font-black text-base sm:text-lg shadow-xl">Jump ↑</button>
+      <div class="pointer-events-auto flex items-center gap-2 sm:gap-4">
+        <button id="btnSlide" type="button" class="glass btn-pop flex h-14 w-20 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-amber-500/30 border-2 border-amber-400/50 text-amber-100 font-black text-sm sm:text-lg shadow-xl">Slide ↓</button>
+        <button id="btnJump" type="button" class="glass btn-pop flex h-14 w-20 sm:h-[76px] sm:w-28 items-center justify-center rounded-2xl bg-emerald-500/35 border-2 border-emerald-400/50 text-emerald-100 font-black text-sm sm:text-lg shadow-xl">Jump ↑</button>
       </div>
     </div>
 
@@ -210,6 +226,8 @@
       function loadBest() { try { return parseInt(localStorage.getItem('mb_runner_best') || '0', 10) || 0; } catch(e) { return 0; } }
       function saveBest(v) { try { localStorage.setItem('mb_runner_best', String(v)); } catch(e) {} }
 
+      function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e) {} }
+
       const Sound = {
         ctx: null, muted: false,
         init() {
@@ -313,8 +331,12 @@
         canvas.width = Math.floor(screenW * DPR);
         canvas.height = Math.floor(screenH * DPR);
         ctx.setTransform(DPR * viewScale, 0, 0, DPR * viewScale, 0, 0);
+
         const isPortraitPhone = screenW < 640 && screenH > screenW;
-        groundY = Math.floor(H * (isPortraitPhone ? 0.74 : 0.78));
+        const isLandscapePhone = screenH < 500 && screenW > screenH;
+        const groundRatio = isPortraitPhone ? 0.74 : (isLandscapePhone ? 0.70 : 0.78);
+        groundY = Math.floor(H * groundRatio);
+
         player.x = Math.max(105, Math.min(210, Math.floor(W * 0.2)));
         if ((player.onGround && !player.onTrain) || player.y > groundY) player.y = groundY;
         if (buildings.length === 0) initBuildings();
@@ -328,7 +350,7 @@
         state.baseSpeed = cfg.baseSpeed;
         state.maxSpeed = cfg.maxSpeed;
         diffBadgeEl.textContent = cfg.label;
-        diffBadgeEl.className = 'glass rounded-2xl px-3 py-1.5 text-xs font-extrabold shadow-lg ' + cfg.badgeCls;
+        diffBadgeEl.className = 'hidden sm:block glass rounded-2xl px-3 py-1.5 text-xs font-extrabold shadow-lg ' + cfg.badgeCls;
         diffBtns.forEach(btn => {
           const active = btn.dataset.diff === level;
           btn.classList.toggle('border-amber-400', active);
@@ -385,6 +407,7 @@
       function triggerGameOver() {
         state.mode = 'gameover';
         Sound.gameOver();
+        vibrate(80);
         pauseBtn.classList.add('hidden');
         touchControls.classList.add('hidden'); touchControls.classList.remove('flex');
         const finalSc = Math.floor(state.score);
@@ -461,7 +484,6 @@
         }
       }
 
-      // Spawner with new obstacle types and combos
       function spawnPattern() {
         const cfg = DIFFICULTIES[state.difficulty];
         const x = Math.max(W + 120, state.nextSpawnX);
@@ -500,7 +522,6 @@
           for (let i = 0; i < 3; i++) coins.push({ x: x + hurdleSpacing*0.35 + i*36, y: groundY - 30, r: 12, collected: false, bobPhase: i });
           state.nextSpawnX = x + hurdleSpacing + Math.max(safeGap, jumpSpan * 1.05);
         } else if (roll < 0.78 + late) {
-          // Tall wall requiring double jump
           const wallH = 100;
           obstacles.push({ type: 'tall', x, y: groundY - wallH, w: 42, h: wallH, vx: 0 });
           for (let i = 0; i < 4; i++) {
@@ -508,7 +529,6 @@
           }
           state.nextSpawnX = x + Math.max(safeGap, jumpSpan * 1.15);
         } else if (roll < 0.88 + late + veryLate*0.5) {
-          // Piston (moving up/down)
           obstacles.push({
             type: 'piston',
             x, baseY: groundY - 80, y: groundY - 80,
@@ -520,7 +540,6 @@
           for (let i = 0; i < 3; i++) coins.push({ x: x + 40 + i*38, y: groundY - 130, r: 12, collected: false, bobPhase: i });
           state.nextSpawnX = x + Math.max(safeGap, jumpSpan * 1.1);
         } else {
-          // Low + high combo (chained challenge)
           obstacles.push({ type: 'low', x, y: groundY - 48, w: 44, h: 46, vx: 0 });
           obstacles.push({ type: 'high', x: x + Math.max(380, jumpSpan*1.25), y: groundY - 148, w: 66, h: 102, vx: 0 });
           for (let i = 0; i < 2; i++) coins.push({ x: x + 200 + i*36, y: groundY - 30, r: 12, collected: false, bobPhase: i });
@@ -561,15 +580,24 @@
         if (state.slowmoTimer > 0) active.push({ label: 'Slow-mo', t: state.slowmoTimer, max: 6, cls: 'bg-indigo-500/30 border-indigo-400/50 text-indigo-200', icon: '⏱️' });
         if (state.hasShield) active.push({ label: 'Shield', t: 1, max: 1, cls: 'bg-sky-500/30 border-sky-400/50 text-sky-200', icon: '🛡️' });
 
-        const html = active.map(p => {
+        const htmlDesktop = active.map(p => {
           const pct = Math.max(0, Math.min(100, Math.round((p.t / p.max) * 100)));
           return `<div class="glass rounded-xl px-2.5 py-1 border ${p.cls} flex items-center gap-1.5 text-xs font-bold">
             <span>${p.icon}</span><span>${p.label}</span>
             <span class="w-10 h-1.5 rounded-full bg-black/40 overflow-hidden inline-block"><span class="block h-full bg-current" style="width:${pct}%"></span></span>
           </div>`;
         }).join('');
-        powerupBarEl.innerHTML = html;
-        powerupBarMobileEl.innerHTML = html;
+
+        const htmlMobile = active.map(p => {
+          const pct = Math.max(0, Math.min(100, Math.round((p.t / p.max) * 100)));
+          return `<div class="glass rounded-lg px-1.5 py-0.5 border ${p.cls} flex items-center gap-1 text-[10px] font-bold leading-none">
+            <span>${p.icon}</span>
+            <span class="w-7 h-1 rounded-full bg-black/40 overflow-hidden inline-block"><span class="block h-full bg-current" style="width:${pct}%"></span></span>
+          </div>`;
+        }).join('');
+
+        powerupBarEl.innerHTML = htmlDesktop;
+        powerupBarMobileEl.innerHTML = htmlMobile;
       }
 
       function handleObstacleHit(obs) {
@@ -604,6 +632,7 @@
           state.shake = 10;
           state.speed = Math.max(state.baseSpeed, state.speed * 0.85);
           Sound.stumble();
+          vibrate(35);
           spawnParticles(player.x, player.y - 25, '#f87171', 16, 220);
           obs.x = -999;
           state.combo = 0; state.comboTimer = 0;
@@ -771,7 +800,6 @@
           }
         }
 
-        // Trick detection: obstacle passed behind player
         for (const obs of obstacles) {
           if (obs.passed) continue;
           if (obs.x + obs.w < player.x - player.w * 0.5) {
